@@ -364,5 +364,35 @@
     "seen": 1798783512.657391,
     "ast_hash": "7a5e4a50ba6efa084edeff751022d792",
     "semantic_hash": ""
+  },
+  "Sources/RealityGeometryCore/07_Storage/BinaryPointIO.swift": {
+    "mtime": 1798785742.2943795,
+    "seen": 1798786144.739758,
+    "ast_hash": "93686491d1ec3ab2b138c458344d0a17",
+    "semantic_hash": ""
+  },
+  "Sources/RealityGeometryCore/07_Storage/IFCTemplateLibraryStore.swift": {
+    "mtime": 1798785742.3078048,
+    "seen": 1798786144.7397592,
+    "ast_hash": "00c2523b12c937a57cddcd4122c6f572",
+    "semantic_hash": ""
+  },
+  "Sources/RealityGeometryCore/07_Storage/ScanBundleLayout.swift": {
+    "mtime": 1798785742.3009505,
+    "seen": 1798786144.7397592,
+    "ast_hash": "a446db0f3cd88491cf720dd6939b8eb2",
+    "semantic_hash": ""
+  },
+  "Sources/RealityGeometryCore/07_Storage/ScanBundleStore.swift": {
+    "mtime": 1798785848.4719987,
+    "seen": 1798786144.7397602,
+    "ast_hash": "2caed40d92459d186ba695c100229b5b",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/ScanBundleStorageTests.swift": {
+    "mtime": 1798785971.3193917,
+    "seen": 1798786144.739778,
+    "ast_hash": "3f68efa3b75a59f006b1e270cebcde4c",
+    "semantic_hash": ""
   }
 }
