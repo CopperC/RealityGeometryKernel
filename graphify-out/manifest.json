@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/PointClassification.swift": {
-    "mtime": 1798749742.7335193,
-    "seen": 1798783512.6573608,
-    "ast_hash": "cbfe1ebaca5a09f108e7534571deb8bb",
+    "mtime": 1798789602.868834,
+    "seen": 1798789903.373675,
+    "ast_hash": "158c434bf9c465ed907d6460c70df82d",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/PointVertex.swift": {
@@ -390,9 +390,9 @@
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/ScanBundleStorageTests.swift": {
-    "mtime": 1798788224.5380862,
-    "seen": 1798788881.69138,
-    "ast_hash": "764e4f206a6befc290a33baf3a66da09",
+    "mtime": 1798789700.652696,
+    "seen": 1798789903.3737211,
+    "ast_hash": "cca6bf83951c66961dcbbbead2157a16",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Catalog/IFCStandardCatalogStore.swift": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Deliverables/ScanUploadPackage.swift": {
-    "mtime": 1798786738.8487208,
-    "seen": 1798787634.333687,
-    "ast_hash": "3202fd1ad5988be02f296d8caf904734",
+    "mtime": 1798789602.8771286,
+    "seen": 1798789903.3736992,
+    "ast_hash": "caeae61a3fb620fa387294d4c23c2f03",
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/BIMBulkEditAndReadinessTests.swift": {
