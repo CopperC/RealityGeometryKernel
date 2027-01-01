@@ -1,0 +1,17 @@
+disabled_rules:
+  - trailing_comma
+  - line_length
+  - identifier_name
+  - type_body_length
+  - file_length
+  - function_body_length
+  - cyclomatic_complexity
+  - large_tuple
+
+included:
+  - Sources
+  - Tests
+
+excluded:
+  - build
+  - DerivedData
