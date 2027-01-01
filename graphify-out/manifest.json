@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/02_Hygiene/PointCloudProcessor.swift": {
-    "mtime": 1798701028.1822655,
-    "seen": 1798783512.657366,
-    "ast_hash": "b8846e348b5526d990a371c842f99b54",
+    "mtime": 1798788224.5183432,
+    "seen": 1798788881.69134,
+    "ast_hash": "9de5604d11ac13469568c195b991bdc5",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/02_Hygiene/SpatialVoxelGrid.swift": {
@@ -390,9 +390,9 @@
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/ScanBundleStorageTests.swift": {
-    "mtime": 1798785971.3193917,
-    "seen": 1798786144.739778,
-    "ast_hash": "3f68efa3b75a59f006b1e270cebcde4c",
+    "mtime": 1798788224.5380862,
+    "seen": 1798788881.69138,
+    "ast_hash": "764e4f206a6befc290a33baf3a66da09",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Catalog/IFCStandardCatalogStore.swift": {
