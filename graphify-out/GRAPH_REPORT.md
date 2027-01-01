@@ -1,22 +1,22 @@
 # Graph Report - RealityGeometryKernel  (2026-12-31)
 
 ## Corpus Check
-- 66 files · ~93,796 words
+- 80 files · ~105,429 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 3)
 
 ## Summary
-- 1795 nodes · 5315 edges · 72 communities (61 shown, 11 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 277 edges (avg confidence: 0.87)
+- 1938 nodes · 5961 edges · 79 communities (62 shown, 17 thin omitted)
+- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 425 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6bdc57ae`
+- Built from commit: `1d40c0db`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- PointVertex
+- ConfidenceLevel
 - PlanarSelectionModel
 - LocalPlacement3D
 - SceneTopologyGraph
@@ -27,141 +27,147 @@
 - Codable
 - MEPRunPrimitive3D
 - .generate
-- IFCElementStatus
+- Identifiable
 - ReferenceIFCGeometryParser
 - SemanticClass
 - SubmapLoopClosureStitcher
-- SpatialReferenceSystem
+- 1. Workflow-Ordered Module Map
 - PointGroup
-- WallOpening3D
+- PickHit
 - Foundation
 - PosedKeyframe
 - .align
-- CaptureProfile
-- Package Architecture (Acyclic 3-Target DAG)
+- LocalPlacement3D
+- RealityGeometryKernel
 - IFCConstraintProposal
 - StructuralEdge3D
 - CRSPreset
 - String
 - String
-- IFCBIMProfile
 - AdaptiveCoarseningConfig
 - CaseIterable
-- BIMBulkPatch
-- Float
+- IFCBIMProfile
+- .build
 - ExportFormat
 - IFC4FactoryContainer
 - RevitWallAssemblyPreset
-- PlanarObjectSummary
-- MetricOrthophotoConfig
+- ReconstructedMesh
+- SpatialVoxelGrid
 - CodingKeys
 - Identifiable
-- Hashable
+- IFCBIMModel.swift
 - ScanBundleStore
-- ReconstructedMesh
+- RoomPlanPriorObject
 - ScanBundleLayout
 - ScanStorageError
 - IFCWallPredefinedType
-- CaseIterable
+- Int
 - Sendable
 - Codable
 - IFCTemplateLibraryStore
-- AppleMeshClass
-- MetricOrthophotoEngine.swift
+- .encode
+- ExportResult
 - BoundingBox3D
 - Measurement3D
 - ScanMetadata
-- PosedKeyframe
-- IFCBIMModel.swift
+- MeshVertex
+- String
 - CRSLinearUnit
 - SpatialReferenceSystem
 - LoGeoRefLevel
-- BIMParameterDataType
-- TopologicalSurfaceRole
-- Float
-- DeviceCaptureCapability
+- Codable
+- .analyze
+- VoxelAccumulator
 - .swiftlint.yml
-- KernelSmokeAndContractTests
+- SurveyControlPoint
 - Package.swift
-- APSInfillStatus
+- WallOpening3D
 - ScanThumbnailProviderRegistry
+- USDZExporter
+- PointVertex
+- .export
+- .encode
+- Penetration3D
+- Double
+- SyntheticRoomPreset
+- VoxelKey
 
 ## God Nodes (most connected - your core abstractions)
-1. `PointVertex` - 110 edges
+1. `PointVertex` - 128 edges
 2. `SemanticClass` - 101 edges
-3. `ScanBundleStore` - 90 edges
-4. `IFCBIMProfile` - 59 edges
-5. `SceneTopologyGraph` - 51 edges
-6. `BoundingBox3D` - 51 edges
-7. `PlanarSelectionModel` - 43 edges
-8. `PointGroup` - 43 edges
-9. `ScanMetadata` - 43 edges
-10. `simd` - 42 edges
+3. `ScanBundleStore` - 96 edges
+4. `IFCBIMProfile` - 66 edges
+5. `BoundingBox3D` - 56 edges
+6. `PointGroup` - 53 edges
+7. `SceneTopologyGraph` - 53 edges
+8. `ScanMetadata` - 53 edges
+9. `simd` - 52 edges
+10. `SpatialReferenceSystem` - 45 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Standards Alignment` --references--> `BIMAssemblyTree`  [INFERRED]
   README.md → Sources/RealityGeometryCore/01_Models/BIMAssemblyModel.swift
 - `Phase C — Datum & Verify (`3D Reference IFC` + `USIBD LOA 10–50`)` --references--> `IFCSchemaTemplate`  [INFERRED]
   docs/GEOMETRY_AND_BIM_ENGINE_SPEC.md → Sources/RealityGeometryCore/01_Models/IFCSchemaTemplate.swift
+- `1. Workflow-Ordered Module Map` --references--> `PointVertex`  [INFERRED]
+  docs/GEOMETRY_AND_BIM_ENGINE_SPEC.md → Sources/RealityGeometryCore/01_Models/PointVertex.swift
+- `1. Workflow-Ordered Module Map` --references--> `IntegrityAutoCleaner`  [INFERRED]
+  docs/GEOMETRY_AND_BIM_ENGINE_SPEC.md → Sources/RealityGeometryCore/02_Hygiene/IntegrityAutoCleaner.swift
 - `Package Architecture (Acyclic 3-Target DAG)` --references--> `IntegrityAutoCleaner`  [INFERRED]
   README.md → Sources/RealityGeometryCore/02_Hygiene/IntegrityAutoCleaner.swift
-- `Package Architecture (Acyclic 3-Target DAG)` --references--> `SpatialVoxelGrid`  [INFERRED]
-  README.md → Sources/RealityGeometryCore/02_Hygiene/SpatialVoxelGrid.swift
-- `1. Workflow-Ordered Module Map` --references--> `SpatialRelationshipEngine`  [INFERRED]
-  docs/GEOMETRY_AND_BIM_ENGINE_SPEC.md → Sources/RealityGeometryCore/04_TopologyAndModeling/SpatialRelationshipEngine.swift
 
 ## Import Cycles
 - None detected.
 
-## Communities (72 total, 11 thin omitted)
+## Communities (79 total, 17 thin omitted)
 
-### Community 0 - "PointVertex"
-Cohesion: 0.06
-Nodes (32): 1. Workflow-Ordered Module Map, ConfidenceLevel, high, .id, low, medium, .title, PointVertex (+24 more)
+### Community 0 - "ConfidenceLevel"
+Cohesion: 0.18
+Nodes (8): ConfidenceLevel, high, .id, low, medium, .title, PointCloudProcessor, ProcessingOptions
 
 ### Community 1 - "PlanarSelectionModel"
-Cohesion: 0.09
-Nodes (29): PlanarConfidenceRating, .badgeText, high, .isWarning, medium, notApplicable, warning, PlanarPickMode (+21 more)
+Cohesion: 0.05
+Nodes (49): InvertScope, .id, wholeScan, withinParentBounds, PlanarConfidenceRating, .badgeText, high, .isWarning (+41 more)
 
 ### Community 2 - "LocalPlacement3D"
-Cohesion: 0.07
-Nodes (17): BIMAssemblyNode, BIMAssemblyTree, BIMAssemblyTreeBuilder, BIMExportContext, ChildAssemblyComponent, LocalPlacement3D, .axisY, .axisZ (+9 more)
+Cohesion: 0.14
+Nodes (5): IFC4Builder, IFC4Exporter, STEPAP242Builder, STEPFileWriter, STEPHeaderInfo
 
 ### Community 3 - "SceneTopologyGraph"
-Cohesion: 0.11
-Nodes (25): SceneTopologyGraph, GlobalDatums, Moments3D, .centroid, PatchPair, SegmentationResult, .summary, VoxelCell (+17 more)
+Cohesion: 0.06
+Nodes (46): AppleMeshClass, ceiling, .displayTitle, door, floor, none, seat, .suggestedSemanticClass (+38 more)
 
 ### Community 4 - "ReferenceBIMElement"
 Cohesion: 0.07
-Nodes (30): ElementAccuracyQA, .id, ElementCoverageStatus, missing, occluded, outOfTolerance, verified, ReferenceBIMElement (+22 more)
+Nodes (31): BIMExportContext, ElementAccuracyQA, .id, ElementCoverageStatus, missing, occluded, outOfTolerance, verified (+23 more)
 
 ### Community 5 - "PointCloudImportError"
 Cohesion: 0.09
-Nodes (23): text, allCaptures(), E57Importer, firstCapture(), LASImporter, PointCloudImportResult, PTSImporter, RCPManifestParser (+15 more)
+Nodes (24): text, allCaptures(), E57Importer, firstCapture(), LASImporter, PointCloudImportResult, PTSImporter, RCPManifestParser (+16 more)
 
 ### Community 6 - ".classify"
-Cohesion: 0.10
-Nodes (26): floor, AutoClassifyCandidate, .highlightPointIndices, AutoClassifyCandidatePayload, mepRun, opening, penetration, planarGroup (+18 more)
+Cohesion: 0.07
+Nodes (30): floor, AutoClassifyCandidate, .highlightPointIndices, AutoClassifyCandidatePayload, mepRun, opening, penetration, planarGroup (+22 more)
 
 ### Community 7 - "BIMEditableElement"
 Cohesion: 0.06
-Nodes (34): BIMElementCategoryScope, all, hostedOpenings, .id, mepRuns, penetrations, planarGroups, BIMFilterCriteria (+26 more)
+Nodes (33): BIMElementCategoryScope, all, hostedOpenings, .id, mepRuns, penetrations, BIMFilterCriteria, .activeFilterCount (+25 more)
 
 ### Community 8 - "Codable"
 Cohesion: 0.11
 Nodes (16): SpatialNodeEdge, SpatialNodeGraph, SpatialNodeKind, ifcElement, keyframe, mesh, orthophoto, pointCloud (+8 more)
 
 ### Community 9 - "MEPRunPrimitive3D"
-Cohesion: 0.10
-Nodes (22): MEPBank3D, MEPFitError, degenerateGeometry, .errorDescription, insufficientPoints, MEPPrimitiveEngine, MEPRunKind, cylinder (+14 more)
+Cohesion: 0.11
+Nodes (18): MEPBank3D, MEPFitError, degenerateGeometry, .errorDescription, insufficientPoints, MEPPrimitiveEngine, MEPRunKind, cylinder (+10 more)
 
 ### Community 10 - ".generate"
 Cohesion: 0.06
-Nodes (32): IFCTemplateImportError, .errorDescription, invalidSPF, noSchemaFound, RegistrationSolverError, degenerateBaseline, .errorDescription, noEnabledControlPoints (+24 more)
+Nodes (35): CaptureConfiguration, .minCosIncidence, CaptureProfile, custom, detailMEP, .id, largeSpace, .shortTitle (+27 more)
 
-### Community 11 - "IFCElementStatus"
-Cohesion: 0.18
-Nodes (11): IFCElementStatus, demolish, existing, .id, new, other, .revitPhaseDefault, temporary (+3 more)
+### Community 11 - "Identifiable"
+Cohesion: 0.11
+Nodes (19): IFCSchemaTarget, .displayTitle, .id, ifc2x3, ifc4, ifc4x3, IFCSchemaCatalogValidation, .isSchemaCompliant (+11 more)
 
 ### Community 12 - "ReferenceIFCGeometryParser"
 Cohesion: 0.20
@@ -169,50 +175,46 @@ Nodes (4): ReferenceIFCGeometryParser, EntityRecord, MeshBuilder, PhaseCReferenc
 
 ### Community 13 - "SemanticClass"
 Cohesion: 0.06
-Nodes (34): SemanticClass, beam, ceiling, column, conduit, curtainWall, .defaultExtrusionThicknessMeters, distributionControl (+26 more)
+Nodes (35): SemanticClass, beam, ceiling, column, conduit, curtainWall, .defaultExtrusionThicknessMeters, distributionControl (+27 more)
 
 ### Community 14 - "SubmapLoopClosureStitcher"
-Cohesion: 0.14
+Cohesion: 0.13
 Nodes (8): SubmapLoopClosureStitcher, Cov3, Surfel, SubmapStitchConfig, SubmapStitchReport, .afterWallRMSmm, .beforeWallRMSmm, PhaseBHygieneAndStitchTests
 
-### Community 15 - "SpatialReferenceSystem"
-Cohesion: 0.19
-Nodes (7): ControlPointRegistrationSolver, RegistrationSolveResult, SurveyControlPoint, .localARKit, .localZUpMeters, WKT2ValidationResult, WKT2Validator
+### Community 15 - "1. Workflow-Ordered Module Map"
+Cohesion: 0.27
+Nodes (4): 1. Workflow-Ordered Module Map, ControlPointRegistrationSolver, WKT2ValidationResult, WKT2Validator
 
 ### Community 16 - "PointGroup"
-Cohesion: 0.10
-Nodes (22): PointGroup, SpatialPrimitiveKind, bank, corner, cylinder, edge, .id, opening (+14 more)
-
-### Community 17 - "WallOpening3D"
-Cohesion: 0.15
-Nodes (8): WallOpening3D, .areaSquareMeters, .fieldCallout, .nearestCornerOffsetMeters, BIMHitTestScene, .isEmpty, PickHit, RaycastPicker
+Cohesion: 0.09
+Nodes (23): planarGroups, PointGroup, SpatialPrimitiveKind, bank, corner, cylinder, edge, .id (+15 more)
 
 ### Community 18 - "Foundation"
-Cohesion: 0.15
-Nodes (6): Foundation, RealityGeometryCore, RealityGeometryIFC, RealityGeometryMedia, simd, XCTest
+Cohesion: 0.05
+Nodes (23): CoreGraphics, Foundation, ImageIO, Package Architecture (Acyclic 3-Target DAG), RealityGeometryCore, RealityGeometryIFC, RealityGeometryMedia, simd (+15 more)
 
 ### Community 19 - "PosedKeyframe"
-Cohesion: 0.29
-Nodes (3): MeshTextureBaker, DecodedKeyframe, TextureBakeResult
+Cohesion: 0.15
+Nodes (7): PosedKeyframe, .cameraForward, .cameraPosition, .cameraUp, MeshTextureBaker, DecodedKeyframe, TextureBakeResult
 
 ### Community 20 - ".align"
-Cohesion: 0.18
+Cohesion: 0.19
 Nodes (7): ScanToBIMAlignmentConfig, ScanToBIMAlignmentEngine, EvalContext, RefSample, ScanToBIMAlignmentResult, .afterRMSmm, .beforeRMSmm
 
-### Community 21 - "CaptureProfile"
-Cohesion: 0.18
-Nodes (10): CaptureConfiguration, .minCosIncidence, CaptureProfile, custom, detailMEP, .id, largeSpace, .shortTitle (+2 more)
+### Community 21 - "LocalPlacement3D"
+Cohesion: 0.12
+Nodes (14): 3. ISO 10303-21 Unification Contract, BIMAssemblyNode, BIMAssemblyTree, BIMAssemblyTreeBuilder, ChildAssemblyComponent, LocalPlacement3D, .axisY, .axisZ (+6 more)
 
-### Community 22 - "Package Architecture (Acyclic 3-Target DAG)"
-Cohesion: 0.08
-Nodes (16): 2. Clean-Room MIT `geomapi` Integration Roadmap, 3. ISO 10303-21 Unification Contract, Phase B — Raw Scan Hygiene (Submap Loop-Closure Stitch), Phase C — Datum & Verify (`3D Reference IFC` + `USIBD LOA 10–50`), Phase D — Deliver (`True-Scale 2D Metric Orthophotos`), RealityGeometryKernel — Geometry & BIM Engine Specification, Documentation, Headless macOS Build & Test (+8 more)
+### Community 22 - "RealityGeometryKernel"
+Cohesion: 0.18
+Nodes (9): 2. Clean-Room MIT `geomapi` Integration Roadmap, Phase B — Raw Scan Hygiene (Submap Loop-Closure Stitch), Phase C — Datum & Verify (`3D Reference IFC` + `USIBD LOA 10–50`), Phase D — Deliver (`True-Scale 2D Metric Orthophotos`), RealityGeometryKernel — Geometry & BIM Engine Specification, Documentation, Headless macOS Build & Test, RealityGeometryKernel (+1 more)
 
 ### Community 23 - "IFCConstraintProposal"
-Cohesion: 0.09
-Nodes (25): IFCConstraintKind, baseTopDatum, collinearCoplanar, level, parallelOrthogonal, plumb, IFCConstraintProposal, .defaultAccepted (+17 more)
+Cohesion: 0.06
+Nodes (32): PlanarObjectSummary, .normal, .origin, IFCConstraintConfig, IFCConstraintKind, baseTopDatum, collinearCoplanar, level (+24 more)
 
 ### Community 24 - "StructuralEdge3D"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (12): StructuralCorner3D, .position, StructuralEdge3D, .end, .lengthMeters, .start, StructuralEdgeKind, ceilingWallCrown (+4 more)
 
 ### Community 25 - "CRSPreset"
@@ -220,12 +222,8 @@ Cohesion: 0.10
 Nodes (18): CRSPreset, customWKT2, .displayName, .epsgCode, .id, .linearUnit, localEngineeringFeet, localEngineeringMeters (+10 more)
 
 ### Community 27 - "String"
-Cohesion: 0.29
-Nodes (5): MeasurementUnitSystem, .id, imperial, metric, .title
-
-### Community 28 - "IFCBIMProfile"
-Cohesion: 0.30
-Nodes (4): BuildContext, .ifcEntity, JobsiteMetadata, .locationSummary
+Cohesion: 0.25
+Nodes (6): MeasurementUnitSystem, .id, imperial, metric, .title, AECUnitFormatter
 
 ### Community 29 - "AdaptiveCoarseningConfig"
 Cohesion: 0.17
@@ -235,13 +233,17 @@ Nodes (5): AdaptiveCoarseningConfig, AdaptiveCoarseningReport, .reductionRatio, 
 Cohesion: 0.20
 Nodes (10): AECTrade, architectural, electrical, general, .id, mechanical, plumbing, punchList (+2 more)
 
-### Community 31 - "BIMBulkPatch"
-Cohesion: 0.32
-Nodes (4): BIMBulkEditEngine, BIMBulkPatch, .hasAnyChanges, IFCBIMProfile
+### Community 31 - "IFCBIMProfile"
+Cohesion: 0.18
+Nodes (6): BIMBulkEditEngine, BIMBulkPatch, .hasAnyChanges, IFCBIMProfile, EntityMapping, BIMBulkEditAndReadinessTests
+
+### Community 32 - ".build"
+Cohesion: 0.20
+Nodes (5): ScanUploadManifest, ScanUploadPackage, PackageInput, .totalByteCount, UploadArtifactManifest
 
 ### Community 33 - "ExportFormat"
-Cohesion: 0.06
-Nodes (23): E57Exporter, ExportFormat, csv, .displayName, e57, .fileExtension, .id, ifc (+15 more)
+Cohesion: 0.11
+Nodes (17): ExportFormat, csv, .displayName, e57, .fileExtension, .id, ifc, las (+9 more)
 
 ### Community 34 - "IFC4FactoryContainer"
 Cohesion: 0.20
@@ -251,133 +253,141 @@ Nodes (10): IFC4EntityCatalog, IFC4FactoryContainer, .id, IFCDiscipline, archite
 Cohesion: 0.12
 Nodes (16): RevitWallAssemblyPreset, cipConcrete8, cmu8, exteriorInsulated10, .familyName, .fireRating, generic6, .id (+8 more)
 
-### Community 36 - "PlanarObjectSummary"
+### Community 36 - "ReconstructedMesh"
 Cohesion: 0.21
-Nodes (5): PlanarObjectSummary, .normal, .origin, .summary, PhaseEConstraintAndCatalogTests
-
-### Community 37 - "MetricOrthophotoConfig"
-Cohesion: 0.22
-Nodes (4): MetricOrthophotoConfig, MetricOrthophotoEngine, MetricOrthophotoResult, PhaseDAndFieldPhaseCTests
+Nodes (6): BinaryMeshIO, ReconstructedMesh, .classifiedTriangleCount, .isEmpty, .triangleCount, MeshExportPayload
 
 ### Community 38 - "CodingKeys"
 Cohesion: 0.12
 Nodes (15): CodingKeys, bounds, captureQuality, coordinateSystem, createdAt, deviceModel, editedPointCount, id (+7 more)
 
 ### Community 39 - "Identifiable"
-Cohesion: 0.19
-Nodes (9): IFCSchemaTarget, .displayTitle, .id, ifc2x3, ifc4, ifc4x3, IFCSchemaTemplate, IFCTemplateClassRule (+1 more)
+Cohesion: 0.26
+Nodes (3): IFCSchemaTemplate, IFCTemplateClassRule, IFCTemplatePropertyRule
 
-### Community 40 - "Hashable"
-Cohesion: 0.16
-Nodes (11): APSAuthoringIntent, createNew, flagClash, flagDemolition, .id, matchExisting, referenceOnly, APSAutomationReadiness (+3 more)
+### Community 40 - "IFCBIMModel.swift"
+Cohesion: 0.12
+Nodes (16): APSAuthoringIntent, createNew, flagClash, flagDemolition, .id, matchExisting, referenceOnly, APSAutomationReadiness (+8 more)
 
-### Community 42 - "ReconstructedMesh"
-Cohesion: 0.06
-Nodes (21): PatchVisualSignature, RoomPlanPriorObject, .bounds, .center, .dimensions, .displayTitle, .ifcEntityHint, .ifcMarkPrefix (+13 more)
+### Community 42 - "RoomPlanPriorObject"
+Cohesion: 0.15
+Nodes (10): PatchVisualSignature, RoomPlanPriorObject, .bounds, .center, .dimensions, .displayTitle, .ifcEntityHint, .ifcMarkPrefix (+2 more)
 
 ### Community 44 - "ScanStorageError"
-Cohesion: 0.10
+Cohesion: 0.16
 Nodes (6): BinaryPointIO, ScanStorageError, corruptedPointBuffer, .errorDescription, invalidBinaryHeader, scanNotFound
 
 ### Community 45 - "IFCWallPredefinedType"
 Cohesion: 0.15
 Nodes (13): IFCWallPredefinedType, elementedWall, .id, movable, notDefined, parapet, partitioning, polygonal (+5 more)
 
-### Community 46 - "CaseIterable"
-Cohesion: 0.11
-Nodes (18): CaptureLightingQuality, lowLightUntextured, mixedLowLight, optimal, InvertScope, .id, wholeScan, withinParentBounds (+10 more)
+### Community 46 - "Int"
+Cohesion: 0.28
+Nodes (4): LivePointPatchBatch, VoxelHygieneStats, VoxelInsertContext, VoxelSlotPatch
 
 ### Community 47 - "Sendable"
 Cohesion: 0.18
-Nodes (10): BulkFieldEdit, .isEdited, set, unchanged, .value, BulkValueSummary, .isVaries, DistinctValueCount (+2 more)
+Nodes (9): BulkFieldEdit, .isEdited, set, unchanged, .value, BulkValueSummary, .isVaries, DistinctValueCount (+1 more)
 
 ### Community 48 - "Codable"
-Cohesion: 0.35
+Cohesion: 0.24
 Nodes (6): FieldScanPressureTests, CandidateMetric, EdgeSegmentDTO, OldGroupMetric, PressureTestReport, WallOverlayDTO
 
-### Community 50 - "AppleMeshClass"
-Cohesion: 0.17
-Nodes (11): AppleMeshClass, ceiling, .displayTitle, door, floor, none, seat, .suggestedSemanticClass (+3 more)
-
-### Community 51 - "MetricOrthophotoEngine.swift"
-Cohesion: 0.31
-Nodes (5): CoreGraphics, CryptoKit, ImageIO, UniformTypeIdentifiers, Vision
+### Community 51 - "ExportResult"
+Cohesion: 0.33
+Nodes (4): CryptoKit, ExportResult, .formattedSize, PointCloudExportService
 
 ### Community 52 - "BoundingBox3D"
 Cohesion: 0.24
 Nodes (6): BoundingBox3D, .center, .diagonalLength, .maxPoint, .minPoint, .size
 
 ### Community 53 - "Measurement3D"
-Cohesion: 0.29
-Nodes (5): Measurement3D, .distanceMeters, .end, .midpoint, .start
+Cohesion: 0.20
+Nodes (6): Measurement3D, .distanceMeters, .end, .midpoint, .start, Phase1CoreTests
 
 ### Community 54 - "ScanMetadata"
-Cohesion: 0.21
-Nodes (5): AECUnitFormatter, CaptureQualitySummary, FormaProjectContext, ScanMetadata, .dimensionsSummary
+Cohesion: 0.20
+Nodes (7): CaptureLightingQuality, lowLightUntextured, mixedLowLight, optimal, CaptureQualitySummary, ScanMetadata, .dimensionsSummary
 
-### Community 55 - "PosedKeyframe"
-Cohesion: 0.27
-Nodes (4): PosedKeyframe, .cameraForward, .cameraPosition, .cameraUp
+### Community 55 - "MeshVertex"
+Cohesion: 0.23
+Nodes (4): MeshVertex, .normal, .position, .uv
 
-### Community 56 - "IFCBIMModel.swift"
-Cohesion: 0.14
-Nodes (12): BIMMissingDataHint, IFCGlobalID, RevitWallLocationLine, coreCenterline, coreFaceExterior, coreFaceInterior, finishFaceExterior, finishFaceInterior (+4 more)
+### Community 56 - "String"
+Cohesion: 0.09
+Nodes (27): BIMMissingDataHint, IFCElementStatus, demolish, existing, .id, new, other, .revitPhaseDefault (+19 more)
 
 ### Community 57 - "CRSLinearUnit"
 Cohesion: 0.22
 Nodes (9): CRSLinearUnit, .displayName, .id, internationalFoot, .metersPerUnit, metre, .symbol, usSurveyFoot (+1 more)
 
 ### Community 58 - "SpatialReferenceSystem"
-Cohesion: 0.29
-Nodes (5): IFCMapConversion, .trueNorthAzimuthDegrees, SpatialReferenceSystem, .isAligned, .shortBadge
+Cohesion: 0.25
+Nodes (4): SpatialReferenceSystem, .isAligned, .shortBadge, WKT2SpatialReferenceTests
 
 ### Community 59 - "LoGeoRefLevel"
 Cohesion: 0.25
 Nodes (8): LoGeoRefLevel, .id, loGeoRef10, loGeoRef20, loGeoRef30, loGeoRef40, loGeoRef50, .shortCode
 
-### Community 60 - "BIMParameterDataType"
-Cohesion: 0.33
-Nodes (6): BIMParameterDataType, boolean, .id, integer, length, number
+### Community 60 - "Codable"
+Cohesion: 0.19
+Nodes (11): BIMParameterDataType, boolean, .id, integer, length, number, CustomBIMParameter, BuildContext (+3 more)
 
-### Community 62 - "TopologicalSurfaceRole"
-Cohesion: 0.22
-Nodes (9): TopologicalSurfaceRole, ceiling, .displayTitle, elevatedHorizontalSurface, freestandingFace, interiorPartition, perimeterWall, slopedOrOther (+1 more)
+### Community 62 - ".analyze"
+Cohesion: 0.24
+Nodes (5): AutoCleanupConfig, AutoCleanupReport, .keptPointCount, .totalRemovedCount, IntegrityAutoCleaner
 
-### Community 63 - "Float"
-Cohesion: 0.36
-Nodes (3): IFCSlabCoveringParameters, .revitObjectType, QtoWallBaseQuantities
-
-### Community 64 - "DeviceCaptureCapability"
-Cohesion: 0.29
-Nodes (6): DeviceCaptureCapability, cameraPhotogrammetryOnly, lidarDualSensor, simulatorDemo, .subtitleSummary, .supportsDirectLiDAR
+### Community 64 - "VoxelAccumulator"
+Cohesion: 0.18
+Nodes (7): VoxelAccumulator, .averageNormal, .hygieneState, VoxelHygieneState, confirmed, converged, tentative
 
 ### Community 65 - ".swiftlint.yml"
 Cohesion: 0.50
 Nodes (3): disabled_rules, excluded, included
 
-### Community 68 - "APSInfillStatus"
+### Community 66 - "SurveyControlPoint"
+Cohesion: 0.33
+Nodes (3): SurveyControlPoint, .localARKit, .localZUpMeters
+
+### Community 68 - "WallOpening3D"
+Cohesion: 0.31
+Nodes (4): WallOpening3D, .areaSquareMeters, .fieldCallout, .nearestCornerOffsetMeters
+
+### Community 71 - "PointVertex"
 Cohesion: 0.29
-Nodes (7): APSInfillStatus, .displayTitle, draft, fieldVerifiedReady, .id, needsOfficeInfill, .shortBadge
+Nodes (4): PointVertex, .position, .rgb, UnifiedRealityCaptureTests
+
+### Community 74 - "Penetration3D"
+Cohesion: 0.28
+Nodes (6): Penetration3D, .hostNormal, .persistenceKey, .position, BIMHitTestScene, .isEmpty
+
+### Community 75 - "Double"
+Cohesion: 0.52
+Nodes (3): IFCMapConversion, .trueNorthAzimuthDegrees, RegistrationSolveResult
+
+### Community 76 - "SyntheticRoomPreset"
+Cohesion: 0.33
+Nodes (6): SyntheticRoomPreset, commercialStressSuite, .id, mechanicalRoom, officeCorner, studioRoom
 
 ## Knowledge Gaps
-- **482 isolated node(s):** `invalidBinaryHeader`, `corruptedPointBuffer`, `scanNotFound`, `.errorDescription`, `.rootDirectory` (+477 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 605 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **488 isolated node(s):** `SQLite3`, `.id`, `.id`, `.id`, `.id` (+483 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 620 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `PointVertex` connect `PointVertex` to `PlanarSelectionModel`, `LocalPlacement3D`, `SceneTopologyGraph`, `ReferenceBIMElement`, `PointCloudImportError`, `.classify`, `Codable`, `MEPRunPrimitive3D`, `.generate`, `ReferenceIFCGeometryParser`, `SubmapLoopClosureStitcher`, `WallOpening3D`, `.align`, `Package Architecture (Acyclic 3-Target DAG)`, `AdaptiveCoarseningConfig`, `Float`, `ExportFormat`, `PlanarObjectSummary`, `MetricOrthophotoConfig`, `Hashable`, `ScanBundleStore`, `ReconstructedMesh`, `ScanStorageError`, `Sendable`, `Codable`, `Data`, `KernelSmokeAndContractTests`, `.readPointCloudBinary`?**
-  _High betweenness centrality (0.120) - this node is a cross-community bridge._
-- **Are the 14 inferred relationships involving `PointVertex` (e.g. with `1. Workflow-Ordered Module Map` and `.clear()`) actually correct?**
-  _`PointVertex` has 14 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `invalidBinaryHeader`, `corruptedPointBuffer`, `scanNotFound` to the rest of the system?**
-  _482 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `PointVertex` be split into smaller, more focused modules?**
-  _Cohesion score 0.05518207282913165 - nodes in this community are weakly interconnected._
-- **Why does `ScanBundleStore` connect `ScanBundleStore` to `.generate`, `ScanBundleLayout`, `ScanStorageError`, `IFCTemplateLibraryStore`, `Data`, `ScanThumbnailProviderRegistry`?**
-  _High betweenness centrality (0.055) - this node is a cross-community bridge._
-- **Are the 3 inferred relationships involving `SemanticClass` (e.g. with `.encode()` and `.encode()`) actually correct?**
-  _`SemanticClass` has 3 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `PointVertex` connect `PointVertex` to `ConfidenceLevel`, `PlanarSelectionModel`, `SceneTopologyGraph`, `ReferenceBIMElement`, `PointCloudImportError`, `.classify`, `MEPRunPrimitive3D`, `.generate`, `ReferenceIFCGeometryParser`, `SubmapLoopClosureStitcher`, `1. Workflow-Ordered Module Map`, `PickHit`, `Foundation`, `.align`, `LocalPlacement3D`, `IFCConstraintProposal`, `AdaptiveCoarseningConfig`, `.build`, `SpatialVoxelGrid`, `ScanBundleStore`, `ScanStorageError`, `Int`, `Sendable`, `Codable`, `.encode`, `ExportResult`, `SpatialReferenceSystem`, `Codable`, `Data`, `.analyze`, `VoxelAccumulator`, `WallOpening3D`, `USDZExporter`, `.export`, `.encode`, `.testCRSBundlePersistenceLegacyDecodeAndManifestV16`, `VoxelKey`?**
+  _High betweenness centrality (0.156) - this node is a cross-community bridge._
+- **Are the 26 inferred relationships involving `PointVertex` (e.g. with `1. Workflow-Ordered Module Map` and `.clear()`) actually correct?**
+  _`PointVertex` has 26 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `SQLite3`, `.id`, `.id` to the rest of the system?**
+  _488 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PlanarSelectionModel` be split into smaller, more focused modules?**
-  _Cohesion score 0.08852459016393442 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05372405372405373 - nodes in this community are weakly interconnected._
+- **Why does `SemanticClass` connect `SemanticClass` to `PlanarSelectionModel`, `SceneTopologyGraph`, `PointCloudImportError`, `.classify`, `BIMEditableElement`, `MEPRunPrimitive3D`, `.generate`, `Identifiable`, `PointGroup`, `Foundation`, `LocalPlacement3D`, `IFCConstraintProposal`, `String`, `IFCBIMProfile`, `IFC4FactoryContainer`, `Identifiable`, `IFCBIMModel.swift`, `RoomPlanPriorObject`, `Sendable`, `ScanMetadata`, `MeshVertex`, `String`, `SpatialReferenceSystem`, `Codable`, `WallOpening3D`, `.encode`, `Penetration3D`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
+- **Should `LocalPlacement3D` be split into smaller, more focused modules?**
+  _Cohesion score 0.13520408163265307 - nodes in this community are weakly interconnected._
+- **Why does `ScanBundleStore` connect `ScanBundleStore` to `.generate`, `UUID`, `Identifiable`, `ScanBundleLayout`, `IFCTemplateLibraryStore`, `Data`, `.testBinaryPointIOAndScanBundleStoreRoundTripHeadless`, `ScanThumbnailProviderRegistry`, `.testCRSBundlePersistenceLegacyDecodeAndManifestV16`?**
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._

@@ -394,5 +394,89 @@
     "seen": 1798786144.739778,
     "ast_hash": "3f68efa3b75a59f006b1e270cebcde4c",
     "semantic_hash": ""
+  },
+  "Sources/RealityGeometryIFC/Catalog/IFCStandardCatalogStore.swift": {
+    "mtime": 1798786656.2479148,
+    "seen": 1798787634.333686,
+    "ast_hash": "729e95beb48b0c2f93996784ae9c2929",
+    "semantic_hash": ""
+  },
+  "Sources/RealityGeometryIFC/Deliverables/ScanUploadPackage.swift": {
+    "mtime": 1798786738.8487208,
+    "seen": 1798787634.333687,
+    "ast_hash": "3202fd1ad5988be02f296d8caf904734",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/BIMBulkEditAndReadinessTests.swift": {
+    "mtime": 1798786656.4209244,
+    "seen": 1798787634.3337002,
+    "ast_hash": "c97be22c65cce00199adedde4654eb1e",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/IFCBIMWallSelectionTests.swift": {
+    "mtime": 1798786656.4216793,
+    "seen": 1798787634.3337011,
+    "ast_hash": "a84d4cc225215831f61a015aef7c2d50",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/IFCTemplateAndIndustrialImportTests.swift": {
+    "mtime": 1798786656.4224663,
+    "seen": 1798787634.3337018,
+    "ast_hash": "4921c508196b3456ec6d090e4030fca1",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/IFCandSTEPExporterTests.swift": {
+    "mtime": 1798786656.4232688,
+    "seen": 1798787634.3337028,
+    "ast_hash": "81ccbf0e862d20f761e87a110ecec5db",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/Phase1CoreTests.swift": {
+    "mtime": 1798786656.423867,
+    "seen": 1798787634.333704,
+    "ast_hash": "74b09eaa2f8de9c91fbf284087bb04c6",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/Phase4ExporterTests.swift": {
+    "mtime": 1798786656.424526,
+    "seen": 1798787634.333705,
+    "ast_hash": "0025b764a1f0a2e62ffa8aaf9435b950",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/PhaseBStructuralAndOpeningsTests.swift": {
+    "mtime": 1798786656.42515,
+    "seen": 1798787634.333706,
+    "ast_hash": "aef381d053379c0863c8a8f6a9ebe010",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/SceneTopologyGraphTests.swift": {
+    "mtime": 1798786656.4258964,
+    "seen": 1798787634.3337102,
+    "ast_hash": "19ab8febb4372162d6bf252ec587bc28",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/SpatialAutoClassifierTests.swift": {
+    "mtime": 1798786656.426509,
+    "seen": 1798787634.3337111,
+    "ast_hash": "7d3110a020522980d67a2a54fb5a2b50",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/SpatialRelationshipEngineTests.swift": {
+    "mtime": 1798786656.4279048,
+    "seen": 1798787634.3337119,
+    "ast_hash": "7220ba74c59df313939af16e21d336e7",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/UnifiedRealityCaptureTests.swift": {
+    "mtime": 1798786656.4286368,
+    "seen": 1798787634.3337128,
+    "ast_hash": "1a9a71a8ca8279896f221f40e5b5adcb",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/WKT2SpatialReferenceTests.swift": {
+    "mtime": 1798786656.4292235,
+    "seen": 1798787634.3337128,
+    "ast_hash": "99a9f48dd6118eff0302edd9067d97c1",
+    "semantic_hash": ""
   }
 }
