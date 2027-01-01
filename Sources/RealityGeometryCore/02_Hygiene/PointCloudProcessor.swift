@@ -103,4 +103,64 @@ public enum PointCloudProcessor {
         }
         return current
     }
+
+    /// Index-preserving variant of `process(_:options:)` for subset filters (confidence, crop, statistical outlier removal).
+    /// Returns `keptIndices` mapping each output vertex back to its original index in `points` whenever `downsampleVoxelSize == nil`
+    /// (allowing parallel `labels` and `group_ids` buffers to stay 1:1 synchronized without wiping authored BIM classifications).
+    public static func processTrackingIndices(
+        _ points: [PointVertex],
+        options: ProcessingOptions
+    ) -> (points: [PointVertex], keptIndices: [Int]?) {
+        if options.downsampleVoxelSize != nil {
+            return (process(points, options: options), nil)
+        }
+
+        var indices = Array(points.indices)
+        if options.minimumConfidence.rawValue > 0 {
+            let minConf = options.minimumConfidence.rawValue
+            indices = indices.filter { points[$0].confidence >= minConf }
+        }
+        if let cropBox = options.cropBox {
+            indices = indices.filter { cropBox.contains(points[$0].position) }
+        }
+        if options.enableOutlierRemoval, !indices.isEmpty, options.outlierMinNeighbors > 1 {
+            let clampedVoxel = max(0.01, options.outlierVoxelSize)
+            let invVoxel = 1.0 / clampedVoxel
+            var counts: [VoxelKey: Int] = Dictionary(minimumCapacity: indices.count / 2)
+            for idx in indices {
+                let pt = points[idx]
+                let key = VoxelKey(
+                    ix: Int32(floor(pt.x * invVoxel)),
+                    iy: Int32(floor(pt.y * invVoxel)),
+                    iz: Int32(floor(pt.z * invVoxel))
+                )
+                counts[key, default: 0] += 1
+            }
+
+            let minN = options.outlierMinNeighbors
+            indices = indices.filter { idx in
+                let pt = points[idx]
+                let baseX = Int32(floor(pt.x * invVoxel))
+                let baseY = Int32(floor(pt.y * invVoxel))
+                let baseZ = Int32(floor(pt.z * invVoxel))
+                var neighborSum = 0
+                for dx in Int32(-1) ... Int32(1) {
+                    for dy in Int32(-1) ... Int32(1) {
+                        for dz in Int32(-1) ... Int32(1) {
+                            if let c = counts[VoxelKey(ix: baseX + dx, iy: baseY + dy, iz: baseZ + dz)] {
+                                neighborSum += c
+                                if neighborSum >= minN {
+                                    return true
+                                }
+                            }
+                        }
+                    }
+                }
+                return neighborSum >= minN
+            }
+        }
+
+        let filteredPoints = indices.map { points[$0] }
+        return (filteredPoints, indices)
+    }
 }

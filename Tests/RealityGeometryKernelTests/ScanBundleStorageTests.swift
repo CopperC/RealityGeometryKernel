@@ -53,5 +53,12 @@ final class ScanBundleStorageTests: XCTestCase {
         try store.saveActiveIFCTemplateID(template.id)
         XCTAssertEqual(store.loadIFCTemplates().first?.name, "Contractor Standard v1")
         XCTAssertEqual(store.loadActiveIFCTemplateID(), template.id)
+
+        let tracked = PointCloudProcessor.processTrackingIndices(
+            points,
+            options: ProcessingOptions(minimumConfidence: .medium, enableOutlierRemoval: true)
+        )
+        XCTAssertNotNil(tracked.keptIndices)
+        XCTAssertEqual(tracked.points.count, tracked.keptIndices?.count)
     }
 }
