@@ -116,6 +116,26 @@ public struct ScanUploadPackage: Sendable {
             self.formats = formats
             self.stagingRoot = stagingRoot
         }
+
+        public func withKeyframeDirectoryURL(_ url: URL?) -> PackageInput {
+            PackageInput(
+                scanMetadata: scanMetadata,
+                points: points,
+                labels: labels,
+                measurements: measurements,
+                groups: groups,
+                wallOpenings: wallOpenings,
+                mepRuns: mepRuns,
+                keyframes: keyframes,
+                keyframeDirectoryURL: url,
+                topologyGraph: topologyGraph,
+                mesh: mesh,
+                meshTextureJPEG: meshTextureJPEG,
+                roomPlanPriors: roomPlanPriors,
+                formats: formats,
+                stagingRoot: stagingRoot
+            )
+        }
     }
 
     public static func build(input: PackageInput) throws -> ScanUploadPackage {

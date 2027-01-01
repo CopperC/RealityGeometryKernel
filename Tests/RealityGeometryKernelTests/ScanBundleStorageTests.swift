@@ -61,4 +61,33 @@ final class ScanBundleStorageTests: XCTestCase {
         XCTAssertNotNil(tracked.keptIndices)
         XCTAssertEqual(tracked.points.count, tracked.keptIndices?.count)
     }
+
+    func testPlanarObjectSummaryTightenedToSurvivingPoints() {
+        var wallPlane = PlanarObjectSummary(
+            origin: SIMD3<Float>(0, 1.5, -2.0),
+            normal: SIMD3<Float>(0, 0, 1),
+            widthMeters: 4.0,
+            heightMeters: 3.0,
+            depthThicknessMeters: 0.2032
+        )
+        wallPlane.setLocalFrame(
+            axisU: SIMD3<Float>(1, 0, 0),
+            axisV: SIMD3<Float>(0, 1, 0),
+            uRange: -2.0 ... 2.0,
+            vRange: -1.5 ... 1.5
+        )
+
+        let croppedSurvivors: [PointVertex] = [
+            PointVertex(x: -0.5, y: 0.5, z: -2.0, r: 200, g: 200, b: 200),
+            PointVertex(x: 1.0, y: 2.5, z: -2.0, r: 200, g: 200, b: 200),
+        ]
+        let tightened = wallPlane.tightened(toSurvivingPoints: croppedSurvivors)
+        XCTAssertEqual(tightened.widthMeters, 1.5, accuracy: 0.001)
+        XCTAssertEqual(tightened.heightMeters, 2.0, accuracy: 0.001)
+        XCTAssertEqual(tightened.areaSquareMeters, 3.0, accuracy: 0.001)
+        XCTAssertEqual(tightened.minU ?? 0, -0.5, accuracy: 0.001)
+        XCTAssertEqual(tightened.maxU ?? 0, 1.0, accuracy: 0.001)
+        XCTAssertEqual(tightened.minV ?? 0, -1.0, accuracy: 0.001)
+        XCTAssertEqual(tightened.maxV ?? 0, 1.0, accuracy: 0.001)
+    }
 }

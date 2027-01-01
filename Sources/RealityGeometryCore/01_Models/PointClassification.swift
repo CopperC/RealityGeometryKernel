@@ -222,6 +222,22 @@ public enum SpatialPrimitiveKind: String, Codable, CaseIterable, Identifiable, S
     public var id: String { rawValue }
 }
 
+/// Governs whether already-authored planar IFC element bounds remain locked to their
+/// engineering/regularized extents or tighten around surviving inlier points after a point crop/filter.
+public enum PostCropBIMBoundsPolicy: String, Codable, CaseIterable, Identifiable, Sendable {
+    case lockAuthoredIntent = "Lock Authored IFC Bounds"
+    case shrinkToSurvivingInliers = "Shrink to Surviving Points"
+
+    public var id: String { rawValue }
+
+    public var shortTitle: String {
+        switch self {
+        case .lockAuthoredIntent: "Lock IFC Bounds"
+        case .shrinkToSurvivingInliers: "Shrink to Points"
+        }
+    }
+}
+
 public struct PlanarObjectSummary: Codable, Equatable, Hashable, Sendable {
     public var originX: Float
     public var originY: Float
@@ -394,6 +410,46 @@ public struct PlanarObjectSummary: Codable, Equatable, Hashable, Sendable {
             shift + frame.axisU * frame.maxU + frame.axisV * frame.maxV,
             shift + frame.axisU * frame.minU + frame.axisV * frame.maxV,
         ]
+    }
+
+    /// Returns a copy whose in-plane `(minU, maxU, minV, maxV)` and `(widthMeters, heightMeters, areaSquareMeters)`
+    /// are tightened around `survivingPoints`, keeping at least a `0.05 m` minimum span along each local axis.
+    public func tightened(
+        toSurvivingPoints survivingPoints: [PointVertex],
+        fallbackBounds: BoundingBox3D? = nil
+    ) -> PlanarObjectSummary {
+        guard !survivingPoints.isEmpty else { return self }
+        let frame = resolvedLocalFrame(fallbackBounds: fallbackBounds)
+        var uMin = Float.greatestFiniteMagnitude
+        var uMax = -Float.greatestFiniteMagnitude
+        var vMin = Float.greatestFiniteMagnitude
+        var vMax = -Float.greatestFiniteMagnitude
+        for pt in survivingPoints {
+            let rel = pt.position - origin
+            let pu = simd_dot(rel, frame.axisU)
+            let pv = simd_dot(rel, frame.axisV)
+            uMin = min(uMin, pu)
+            uMax = max(uMax, pu)
+            vMin = min(vMin, pv)
+            vMax = max(vMax, pv)
+        }
+        guard uMin.isFinite, uMax.isFinite, vMin.isFinite, vMax.isFinite else { return self }
+        if uMax - uMin < 0.05 {
+            let mid = (uMin + uMax) * 0.5
+            uMin = mid - 0.025
+            uMax = mid + 0.025
+        }
+        if vMax - vMin < 0.05 {
+            let mid = (vMin + vMax) * 0.5
+            vMin = mid - 0.025
+            vMax = mid + 0.025
+        }
+        var copy = self
+        copy.setLocalFrame(axisU: frame.axisU, axisV: frame.axisV, uRange: uMin ... uMax, vRange: vMin ... vMax)
+        copy.widthMeters = max(0.05, uMax - uMin)
+        copy.heightMeters = max(0.05, vMax - vMin)
+        copy.areaSquareMeters = copy.widthMeters * copy.heightMeters
+        return copy
     }
 }
 
