@@ -45,6 +45,7 @@ public enum BulkFieldEdit<T: Equatable & Sendable>: Equatable, Sendable {
 /// Any field left `.unchanged` preserves each object's existing value (including `<Varies>` fields).
 public struct BIMBulkPatch: Equatable, Sendable {
     // Common
+    public var customArchetype: BulkFieldEdit<CustomAssemblyArchetype> = .unchanged
     public var infillStatus: BulkFieldEdit<APSInfillStatus> = .unchanged
     public var authoringIntent: BulkFieldEdit<APSAuthoringIntent> = .unchanged
     public var predefinedType: BulkFieldEdit<String> = .unchanged
@@ -93,7 +94,8 @@ public struct BIMBulkPatch: Equatable, Sendable {
     public init() {}
 
     public var hasAnyChanges: Bool {
-        infillStatus.isEdited || authoringIntent.isEdited || predefinedType.isEdited || objectType.isEdited
+        customArchetype.isEdited
+            || infillStatus.isEdited || authoringIntent.isEdited || predefinedType.isEdited || objectType.isEdited
             || spatialContainerBuilding.isEdited || spatialContainerStorey.isEdited
             || spatialContainerZone.isEdited || automationNotes.isEdited
             || addCustomMissingNote != nil || addSharedParameter != nil
@@ -141,6 +143,11 @@ public enum BIMBulkEditEngine {
         semanticClass: SemanticClass
     ) -> IFCBIMProfile {
         var result = profile
+
+        // Custom assembly archetype applied first so explicit field overrides win
+        if case let .set(archetype) = patch.customArchetype {
+            result.applyCustomArchetype(archetype)
+        }
 
         // Common fields
         if case let .set(v) = patch.infillStatus {

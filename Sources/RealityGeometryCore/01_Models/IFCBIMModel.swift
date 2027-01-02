@@ -131,14 +131,28 @@ public enum BIMParameterDataType: String, Codable, CaseIterable, Identifiable, S
     public var id: String { rawValue }
 }
 
-/// Common US/AEC Revit Basic Wall assembly presets for rapid field attribution.
+/// Common US/AEC Revit Basic Wall assembly presets for rapid field attribution (20 archetypes).
 public enum RevitWallAssemblyPreset: String, CaseIterable, Identifiable, Sendable {
     case generic6 = "Generic - 6\""
     case interiorPartition4875 = "Interior - 4 7/8\" Partition (1-hr)"
     case interiorStud3625 = "Interior - 3 5/8\" Metal Stud Partition"
+    case interiorStud6 = "Interior - 6\" Metal Stud Partition"
+    case interiorWood2x4 = "Interior - 2×4 Wood Stud Partition (4 1/2\")"
+    case interiorWood2x6 = "Interior - 2×6 Wood Stud Partition (6 1/2\")"
+    case shaftWall2Hr = "Shaft Wall - 2-Hr Rated (4 1/2\")"
+    case chaseWallDouble12 = "Chase Wall - Double Stud (12\")"
+    case acousticDemisingSTC55 = "Demising - Acoustic STC 55 (6 1/8\")"
+    case furringMetal225 = "Furring - 1 5/8\" Metal Channel (2 1/4\")"
+    case cmu4 = "Generic - 4\" CMU"
+    case cmu6 = "Generic - 6\" CMU"
     case cmu8 = "Generic - 8\" CMU"
+    case cmu12 = "Generic - 12\" CMU"
     case cipConcrete8 = "Exterior - 8\" CIP Concrete"
+    case cipConcrete12 = "Exterior - 12\" CIP Concrete"
     case exteriorInsulated10 = "Exterior - 10\" Insulated"
+    case exteriorBrickVeneer = "Exterior - Brick Veneer on Metal Stud (10 1/2\")"
+    case exteriorEIFS = "Exterior - EIFS on Metal Stud (8 1/2\")"
+    case precastTiltUp8 = "Exterior - Tilt-Up / Precast Concrete (8\")"
 
     public var id: String { rawValue }
 
@@ -147,53 +161,89 @@ public enum RevitWallAssemblyPreset: String, CaseIterable, Identifiable, Sendabl
 
     public var nominalThicknessMeters: Float {
         switch self {
-        case .generic6: 0.1524
+        case .generic6, .interiorStud6, .cmu6: 0.1524
         case .interiorPartition4875: 0.1238
         case .interiorStud3625: 0.0921
-        case .cmu8: 0.2032
-        case .cipConcrete8: 0.2032
+        case .interiorWood2x4, .shaftWall2Hr: 0.1143
+        case .interiorWood2x6: 0.1651
+        case .chaseWallDouble12, .cmu12, .cipConcrete12: 0.3048
+        case .acousticDemisingSTC55: 0.1556
+        case .furringMetal225: 0.0572
+        case .cmu4: 0.1016
+        case .cmu8, .cipConcrete8, .precastTiltUp8: 0.2032
         case .exteriorInsulated10: 0.2540
+        case .exteriorBrickVeneer: 0.2667
+        case .exteriorEIFS: 0.2159
         }
     }
 
     public var predefinedType: IFCWallPredefinedType {
         switch self {
-        case .generic6: .standard
-        case .interiorPartition4875, .interiorStud3625: .partitioning
-        case .cmu8, .cipConcrete8: .solidWall
-        case .exteriorInsulated10: .standard
+        case .generic6, .exteriorInsulated10, .exteriorBrickVeneer, .exteriorEIFS:
+            .standard
+        case .interiorPartition4875, .interiorStud3625, .interiorStud6,
+             .interiorWood2x4, .interiorWood2x6, .shaftWall2Hr,
+             .chaseWallDouble12, .acousticDemisingSTC55, .furringMetal225:
+            .partitioning
+        case .cmu4, .cmu6, .cmu8, .cmu12, .cipConcrete8, .cipConcrete12, .precastTiltUp8:
+            .solidWall
         }
     }
 
     public var isExternal: Bool {
         switch self {
-        case .cipConcrete8, .exteriorInsulated10: true
-        default: false
+        case .cipConcrete8, .cipConcrete12, .exteriorInsulated10,
+             .exteriorBrickVeneer, .exteriorEIFS, .precastTiltUp8:
+            true
+        default:
+            false
         }
     }
 
     public var loadBearing: Bool {
         switch self {
-        case .cmu8, .cipConcrete8: true
-        default: false
+        case .cmu6, .cmu8, .cmu12, .cipConcrete8, .cipConcrete12, .precastTiltUp8:
+            true
+        default:
+            false
         }
     }
 
     public var fireRating: String {
         switch self {
-        case .interiorPartition4875: "1 HR"
-        case .cmu8, .cipConcrete8: "2 HR"
-        default: ""
+        case .interiorPartition4875, .acousticDemisingSTC55, .cmu4, .exteriorBrickVeneer:
+            "1 HR"
+        case .shaftWall2Hr, .cmu6, .cmu8, .cipConcrete8, .precastTiltUp8:
+            "2 HR"
+        case .cmu12, .cipConcrete12:
+            "4 HR"
+        default:
+            ""
         }
     }
 
     public var structuralMaterial: String {
         switch self {
         case .generic6: "Default Wall"
-        case .interiorPartition4875, .interiorStud3625: "Gypsum Wall Board / Metal Stud"
-        case .cmu8: "Concrete Masonry Units"
-        case .cipConcrete8: "Concrete, Cast-in-Place"
-        case .exteriorInsulated10: "Insulated Metal / Stud Wall"
+        case .interiorPartition4875, .interiorStud3625, .interiorStud6,
+             .chaseWallDouble12, .acousticDemisingSTC55, .furringMetal225:
+            "Gypsum Wall Board / Metal Stud"
+        case .interiorWood2x4, .interiorWood2x6:
+            "Gypsum Wall Board / Wood Stud"
+        case .shaftWall2Hr:
+            "Shaftliner Gypsum / C-H Stud"
+        case .cmu4, .cmu6, .cmu8, .cmu12:
+            "Concrete Masonry Units"
+        case .cipConcrete8, .cipConcrete12:
+            "Concrete, Cast-in-Place"
+        case .precastTiltUp8:
+            "Precast Concrete"
+        case .exteriorInsulated10:
+            "Insulated Metal / Stud Wall"
+        case .exteriorBrickVeneer:
+            "Brick Veneer / Metal Stud"
+        case .exteriorEIFS:
+            "EIFS / Metal Stud"
         }
     }
 }
@@ -999,6 +1049,82 @@ public struct IFCBIMProfile: Codable, Equatable, Hashable, Sendable {
                 common.fireRating = preset.fireRating
             }
             wallCommon = common
+        }
+    }
+
+    /// Applies a user-authored reusable `CustomAssemblyArchetype` across any BIM discipline.
+    public mutating func applyCustomArchetype(_ archetype: CustomAssemblyArchetype) {
+        if !archetype.ifcEntity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            ifcEntity = archetype.ifcEntity
+        }
+        if !archetype.predefinedType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            predefinedType = archetype.predefinedType
+        }
+        objectType = archetype.objectTypeLabel
+        let fam = archetype.familyName.isEmpty ? archetype.semanticClass.title : archetype.familyName
+        let typ = archetype.typeName.isEmpty ? archetype.name : archetype.typeName
+
+        switch archetype.semanticClass {
+        case .wall:
+            var revit = revitWall ?? RevitWallParameters(mark: tag)
+            revit.familyName = fam
+            revit.typeName = typ
+            revit.nominalThicknessMeters = archetype.nominalThicknessMeters
+            if !archetype.material.isEmpty { revit.structuralMaterial = archetype.material }
+            revitWall = revit
+
+            var common = wallCommon ?? PsetWallCommon(reference: objectType)
+            common.reference = objectType
+            common.isExternal = archetype.isExternal
+            common.loadBearing = archetype.loadBearing
+            if !archetype.fireRating.isEmpty { common.fireRating = archetype.fireRating }
+            wallCommon = common
+
+        case .floor, .ceiling, .roof:
+            var slab = slabCovering ?? IFCSlabCoveringParameters(
+                familyName: fam,
+                typeName: typ,
+                nominalThicknessMeters: archetype.nominalThicknessMeters,
+                areaSquareMeters: 0
+            )
+            slab.familyName = fam
+            slab.typeName = typ
+            slab.nominalThicknessMeters = archetype.nominalThicknessMeters
+            slab.isExternal = archetype.isExternal
+            slab.loadBearing = archetype.loadBearing
+            if !archetype.material.isEmpty { slab.finishMaterial = archetype.material }
+            slabCovering = slab
+
+        case .door, .window, .penetration:
+            var op = opening ?? IFCOpeningParameters(
+                familyName: fam,
+                typeName: typ,
+                hostWallName: "",
+                widthMeters: 0,
+                heightMeters: 0
+            )
+            op.familyName = fam
+            op.typeName = typ
+            if !archetype.fireRating.isEmpty { op.fireRating = archetype.fireRating }
+            opening = op
+
+        case .pipe, .duct, .conduit, .pipeFitting, .ductFitting:
+            var m = mep ?? IFCMEPParameters(
+                systemClassification: archetype.semanticClass.title,
+                familyName: fam,
+                typeName: typ,
+                nominalSizeLabel: "",
+                outerDiameterOrWidthMeters: 0,
+                heightMeters: 0,
+                lengthMeters: 0
+            )
+            m.familyName = fam
+            m.typeName = typ
+            if !archetype.material.isEmpty { m.material = archetype.material }
+            mep = m
+
+        default:
+            break
         }
     }
 

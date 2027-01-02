@@ -23,31 +23,34 @@ public enum IFCStandardFieldKind: String, CaseIterable, Sendable {
     case typeName
 }
 
-/// Deduplicated 3-tier picklist: Project Template -> buildingSMART Standard -> Regional Industry Presets.
+/// Deduplicated 4-tier picklist: Project Template -> My Custom Values -> buildingSMART Standard -> Regional Industry Presets.
 public struct StandardizedPicklistGroups: Equatable, Sendable {
     public var templateValues: [String]
+    public var customValues: [String]
     public var standardEnumValues: [String]
     public var industryPresets: [String]
     public var industrySectionTitle: String
 
     public init(
         templateValues: [String] = [],
+        customValues: [String] = [],
         standardEnumValues: [String] = [],
         industryPresets: [String] = [],
         industrySectionTitle: String = "Industry Standard (NA)"
     ) {
         self.templateValues = templateValues
+        self.customValues = customValues
         self.standardEnumValues = standardEnumValues
         self.industryPresets = industryPresets
         self.industrySectionTitle = industrySectionTitle
     }
 
     public var allValues: [String] {
-        templateValues + standardEnumValues + industryPresets
+        templateValues + customValues + standardEnumValues + industryPresets
     }
 
     public var isEmpty: Bool {
-        templateValues.isEmpty && standardEnumValues.isEmpty && industryPresets.isEmpty
+        templateValues.isEmpty && customValues.isEmpty && standardEnumValues.isEmpty && industryPresets.isEmpty
     }
 }
 
@@ -81,7 +84,8 @@ public enum IFCStandardValueRegistry {
     public static func picklist(
         for field: IFCStandardFieldKind,
         context: IFCValueContext,
-        catalog: IFCStandardCatalogStore = .shared
+        catalog: IFCStandardCatalogStore = .shared,
+        customValues: [String] = []
     ) -> StandardizedPicklistGroups {
         let isMetric = context.unitSystem == .metric
         let industryTitle = isMetric ? "Industry Standard (Metric / EN)" : "Industry Standard (NA)"
@@ -174,6 +178,7 @@ public enum IFCStandardValueRegistry {
 
         return deduplicated(
             tier1: tier1,
+            custom: customValues,
             tier2: tier2,
             tier3: tier3,
             industryTitle: industryTitle
@@ -183,7 +188,8 @@ public enum IFCStandardValueRegistry {
     public static func propertyValuePicklist(
         psetName: String,
         property: IFCStandardPropertyRecord,
-        context: IFCValueContext
+        context: IFCValueContext,
+        customValues: [String] = []
     ) -> StandardizedPicklistGroups {
         let isMetric = context.unitSystem == .metric
         let industryTitle = isMetric ? "Industry Standard (Metric / EN)" : "Industry Standard (NA)"
@@ -211,6 +217,7 @@ public enum IFCStandardValueRegistry {
 
         return deduplicated(
             tier1: tier1,
+            custom: customValues,
             tier2: tier2,
             tier3: tier3,
             industryTitle: industryTitle
@@ -219,6 +226,7 @@ public enum IFCStandardValueRegistry {
 
     private static func deduplicated(
         tier1: [String],
+        custom: [String],
         tier2: [String],
         tier3: [String],
         industryTitle: String
@@ -238,6 +246,7 @@ public enum IFCStandardValueRegistry {
         }
         return StandardizedPicklistGroups(
             templateValues: takeUnique(tier1),
+            customValues: takeUnique(custom),
             standardEnumValues: takeUnique(tier2),
             industryPresets: takeUnique(tier3),
             industrySectionTitle: industryTitle
@@ -282,23 +291,29 @@ public enum IFCStandardValueRegistry {
         "Concrete Masonry Unit (CMU)",
         "Metal Stud / Gypsum Board",
         "Wood Stud / Gypsum Board",
+        "Shaftliner Gypsum / C-H Stud",
         "Cast-in-Place Concrete",
         "Precast Concrete",
         "Brick Masonry",
+        "Brick Veneer / Metal Stud",
+        "EIFS / Metal Stud",
         "Curtain Wall Glazing",
+        "Insulated Metal Panel (IMP)",
         "Acoustic Partition",
     ]
 
     private static let naSlabFinishes = [
-        "Cast-in-Place Concrete", "Troweled Concrete", "2'×4' ACT Grid", "2'×2' ACT Grid",
-        "Gypsum Board Ceiling", "Epoxy Flooring", "VCT / LVT Tile", "Ceramic / Porcelain Tile",
-        "Exposed Structure / Deck",
+        "Cast-in-Place Concrete", "Troweled Concrete", "Post-Tensioned Concrete Slab",
+        "Composite Metal Deck + Concrete", "2'×4' ACT Grid", "2'×2' ACT Grid",
+        "Gypsum Board Ceiling", "Epoxy Flooring", "Sealed Concrete", "VCT / LVT Tile",
+        "Ceramic / Porcelain Tile", "Raised Access Floor (24\"×24\")", "Exposed Structure / Deck",
     ]
 
     private static let metricSlabFinishes = [
-        "Cast-in-Place Concrete", "Troweled Concrete", "600×1200 mm ACT Grid", "600×600 mm ACT Grid",
-        "Gypsum Board Ceiling", "Epoxy Flooring", "LVT / Vinyl Tile", "Ceramic / Porcelain Tile",
-        "Exposed Structure / Deck",
+        "Cast-in-Place Concrete", "Troweled Concrete", "Post-Tensioned Concrete Slab",
+        "Composite Metal Deck + Concrete", "600×1200 mm ACT Grid", "600×600 mm ACT Grid",
+        "Gypsum Board Ceiling", "Epoxy Flooring", "Sealed Concrete", "LVT / Vinyl Tile",
+        "Ceramic / Porcelain Tile", "Raised Access Floor (600×600 mm)", "Exposed Structure / Deck",
     ]
 
     private static let openingHardwarePresets = [
@@ -394,39 +409,101 @@ public enum IFCStandardValueRegistry {
             RevitWallAssemblyPreset.allCases.map { "Basic Wall:\($0.rawValue)" }
         case .floor:
             isMetric
-                ? ["Floor:Concrete 150 mm", "Floor:Concrete 200 mm", "Floor:Epoxy Coated Slab"]
-                : ["Floor:Generic 6\" Concrete", "Floor:Generic 8\" Concrete", "Floor:Epoxy Coated Slab"]
+                ? ["Floor:Concrete 150 mm", "Floor:Concrete 200 mm", "Floor:Composite Metal Deck 140 mm", "Floor:Epoxy Coated Slab", "Floor:Raised Access Floor 600 mm"]
+                : ["Floor:Generic 6\" Concrete", "Floor:Generic 8\" Concrete", "Floor:Composite Metal Deck 5 1/2\"", "Floor:Epoxy Coated Slab", "Floor:Raised Access Floor 24\""]
         case .ceiling:
             isMetric
-                ? ["Compound Ceiling:600×1200 mm ACT System", "Compound Ceiling:600×600 mm ACT System", "Compound Ceiling:Gypsum Board on Metal Stud"]
-                : ["Compound Ceiling:2'×4' ACT System", "Compound Ceiling:2'×2' ACT System", "Compound Ceiling:GWB on Metal Stud"]
+                ? ["Compound Ceiling:600×1200 mm ACT System", "Compound Ceiling:600×600 mm ACT System", "Compound Ceiling:16 mm GWB on Metal Stud", "Basic Ceiling:Exposed Structure"]
+                : ["Compound Ceiling:2'×4' ACT System", "Compound Ceiling:2'×2' ACT System", "Compound Ceiling:5/8\" GWB on Metal Stud", "Basic Ceiling:Exposed Structure"]
         case .door:
-            ["Single-Flush:36\" × 84\" Hollow Metal", "Double-Flush:72\" × 84\" Hollow Metal", "Single-Wood:36\" × 84\" Solid Core"]
+            isMetric
+                ? ["Single-Flush:900 × 2100 mm HM", "Double-Flush:1800 × 2100 mm HM", "Single-Wood:900 × 2100 mm Solid Core", "Overhead Rolling:3000 × 3000 mm"]
+                : ["Single-Flush:36\" × 84\" Hollow Metal", "Double-Flush:72\" × 84\" Hollow Metal", "Single-Wood:36\" × 84\" Solid Core", "Overhead Rolling:10' × 10'"]
         case .window:
-            ["Fixed Window:Storefront Low-E", "Fixed Window:Aluminum 48\" × 60\"", "Curtain Panel:Tempered IGU"]
+            isMetric
+                ? ["Fixed Window:1200 × 1500 mm Storefront Low-E", "Fixed Window:900 × 1200 mm Aluminum", "Curtain Panel:Tempered IGU"]
+                : ["Fixed Window:Storefront Low-E", "Fixed Window:Aluminum 48\" × 60\"", "Curtain Panel:Tempered IGU"]
+        case .surface:
+            ["Casework:Base Cabinet 24\" D", "Countertop:Solid Surface / Laminate", "Worktable:Stainless Steel Utility"]
+        case .object:
+            ["Equipment:Generic Skid / Unit", "Casework:Tall Storage Cabinet", "Furniture:Workstation / Desk"]
+        case .trim:
+            ["Molding:4\" Rubber Cove Base", "Trim:Aluminum Corner Guard", "Flashing:Sheet Metal Coping"]
         case .pipe:
-            ["Pipe Types:Copper Type L", "Pipe Types:Carbon Steel Sch 40", "Pipe Types:PVC Sch 40"]
-        case .duct:
-            ["Rectangular Duct:Radius Elbows / Galvanized", "Round Duct:Spiral Galvanized"]
+            ["Pipe Types:Copper Type L", "Pipe Types:Carbon Steel Sch 40", "Pipe Types:Stainless Steel 304", "Pipe Types:PVC Sch 40", "Pipe Types:Cast Iron No-Hub"]
         case .conduit:
-            ["Conduit without Fittings:EMT", "Conduit with Fittings:RMC Rigid Steel"]
-        default:
-            []
+            ["Conduit without Fittings:EMT", "Conduit with Fittings:RMC Rigid Steel", "Conduit:PVC Sch 40", "Cable Tray:Ladder 12\" W"]
+        case .duct:
+            ["Rectangular Duct:Radius Elbows / Galvanized", "Round Duct:Spiral Galvanized", "Double-Wall Acoustic Duct"]
+        case .penetration:
+            ["Wall Opening:Firestop Sleeve", "Floor Opening:Cast-in Collar", "Shaft Opening:Rated Chase"]
+        case .column:
+            isMetric
+                ? ["Steel Column:W250×49 (UC)", "Steel Column:HSS 200×200×10", "Concrete Column:450×450 mm CIP", "Concrete Column:Ø400 mm Round"]
+                : ["Steel Column:W10×49", "Steel Column:W12×65", "Steel Column:HSS 8×8×3/8", "Concrete Column:18\"×18\" CIP", "Concrete Column:16\" Round"]
+        case .beam:
+            isMetric
+                ? ["Steel Beam:W410×54 (UB)", "Steel Beam:HSS 250×150×10", "Concrete Beam:300×600 mm CIP", "Open-Web Joist:K-Series"]
+                : ["Steel Beam:W16×36", "Steel Beam:W18×50", "Steel Beam:W21×62", "Concrete Beam:12\"×24\" CIP", "Open-Web Joist:18K5"]
+        case .footing:
+            isMetric
+                ? ["Spread Footing:1800×1800×450 mm", "Strip Footing:600×300 mm", "Equipment Pad:150 mm Housekeeping"]
+                : ["Spread Footing:72\"×72\"×18\"", "Strip Footing:24\"×12\"", "Equipment Pad:6\" Housekeeping"]
+        case .stair:
+            ["Assembled Stair:Steel Pan Concrete Fill", "Cast-in-Place Stair:Monolithic Concrete", "Industrial Stair:Open Metal Grating"]
+        case .ramp:
+            ["Concrete Ramp:ADA 1:12 Slope", "Steel Ramp:Diamond Plate Utility"]
+        case .railing:
+            ["Railing:1.5\" Pipe Guardrail 42\"", "Railing:Aluminum Glass Balustrade", "Handrail:Wall-Mounted ADA"]
+        case .roof:
+            isMetric
+                ? ["Basic Roof:TPO Membrane / Rigid Insul 150 mm", "Basic Roof:Standing Seam Metal", "Basic Roof:Built-Up Tar & Gravel"]
+                : ["Basic Roof:TPO Membrane / Rigid Insul 6\"", "Basic Roof:Standing Seam Metal", "Basic Roof:Built-Up Gravel"]
+        case .curtainWall:
+            ["Curtain Wall:Exterior Glazing 2.5\"×6\" Mullion", "Curtain Wall:Storefront 2\"×4.5\" Framing", "Curtain Wall:Unitized High-Rise"]
+        case .flowTerminal:
+            ["Air Terminal:Supply Diffuser 24\"×24\"", "Air Terminal:Return Grille 24\"×24\"", "Plumbing Fixture:Lavatory / Sink", "Plumbing Fixture:Floor Drain"]
+        case .distributionControl:
+            ["Electrical Panel:200A 120/208V MCB", "Electrical Panel:400A 277/480V", "Control Panel:BAS / DDC Cabinet", "Disconnect Switch:60A NEMA 3R"]
+        case .pipeFitting:
+            ["Pipe Fitting:90° Long Radius Elbow", "Pipe Fitting:Tee / Reducing Tee", "Pipe Fitting:Ball / Gate Valve"]
+        case .ductFitting:
+            ["Duct Fitting:90° Radius Elbow", "Duct Fitting:Concentric Transition", "Duct Fitting:Volume Control Damper"]
+        case .space:
+            ["IfcSpace:Mechanical / Utility Room", "IfcSpace:Occupied Office Zone", "IfcSpace:Circulation / Corridor", "IfcSpace:Plenum / Ceiling Void"]
+        case .unclassified:
+            ["Proxy:Unclassified Assembly"]
         }
     }
 
     private static func defaultFamilies(for semanticClass: SemanticClass) -> [String] {
         switch semanticClass {
         case .wall: ["Basic Wall", "Curtain Wall", "Stacked Wall"]
-        case .floor: ["Floor", "Structural Foundation Slab"]
-        case .ceiling: ["Compound Ceiling", "Basic Ceiling"]
-        case .door: ["Single-Flush", "Double-Flush", "Single-Glass", "Overhead Rolling"]
-        case .window: ["Fixed Window", "Casement", "Storefront Window"]
-        case .penetration: ["Wall Opening", "Pipe Sleeve", "Floor Opening"]
+        case .floor: ["Floor", "Structural Foundation Slab", "Composite Metal Deck"]
+        case .ceiling: ["Compound Ceiling", "Basic Ceiling", "Specialty Baffle Ceiling"]
+        case .door: ["Single-Flush", "Double-Flush", "Single-Glass", "Overhead Rolling", "Double-Fire Rated"]
+        case .window: ["Fixed Window", "Casement", "Double-Hung", "Storefront Window"]
+        case .surface: ["Casework", "Countertop", "Worktable"]
+        case .object: ["Mechanical Equipment", "Casework", "Furniture", "Electrical Equipment"]
+        case .trim: ["Wall Sweep", "Baseboard", "Corner Guard", "Flashing"]
+        case .penetration: ["Wall Opening", "Pipe Sleeve", "Floor Opening", "Chase Opening"]
         case .pipe: ["Pipe Types"]
         case .duct: ["Rectangular Duct", "Round Duct", "Oval Duct"]
         case .conduit: ["Conduit without Fittings", "Conduit with Fittings", "Cable Tray"]
-        default: [semanticClass.title]
+        case .column: ["Wide Flange Column", "HSS Structural Column", "Concrete Rectangular Column", "Concrete Round Column"]
+        case .beam: ["Wide Flange Beam", "HSS Framing", "Concrete Rectangular Beam", "Open-Web Steel Joist"]
+        case .footing: ["Isolated Footing", "Wall Foundation", "Housekeeping Pad"]
+        case .stair: ["Assembled Stair", "Cast-in-Place Stair", "Precast Stair"]
+        case .ramp: ["Concrete Ramp", "Steel Ramp"]
+        case .railing: ["Pipe Railing", "Glass Railing", "Wall Handrail"]
+        case .roof: ["Basic Roof", "Sloped Glazing", "Metal Deck Roof"]
+        case .curtainWall: ["Curtain Wall", "Storefront System", "Unitized Facade"]
+        case .flowTerminal: ["Air Terminal", "Plumbing Fixture", "Sprinkler Head", "Radiator / Diffuser"]
+        case .distributionControl: ["Panelboard", "Switchgear", "Disconnect Switch", "Control Cabinet"]
+        case .pipeFitting: ["Elbow", "Tee", "Reducer", "Flange", "Valve"]
+        case .ductFitting: ["Duct Elbow", "Transition", "Tap / Takeoff", "Damper"]
+        case .space: ["Room", "MEP Space", "Plenum Zone"]
+        case .unclassified: ["Generic Model"]
         }
     }
 
@@ -435,17 +512,59 @@ public enum IFCStandardValueRegistry {
         case .wall:
             RevitWallAssemblyPreset.allCases.map(\.rawValue)
         case .floor:
-            isMetric ? ["Concrete 100 mm", "Concrete 150 mm", "Concrete 200 mm"] : ["Generic 4\" Concrete", "Generic 6\" Concrete", "Generic 8\" Concrete"]
+            isMetric
+                ? ["Concrete 100 mm", "Concrete 150 mm", "Concrete 200 mm", "Composite Deck 140 mm", "Raised Floor 600 mm"]
+                : ["Generic 4\" Concrete", "Generic 6\" Concrete", "Generic 8\" Concrete", "Composite Deck 5 1/2\"", "Raised Floor 24\""]
         case .ceiling:
-            isMetric ? ["600×1200 mm ACT", "600×600 mm ACT", "16 mm Gypsum Board"] : ["2'×4' ACT System", "2'×2' ACT System", "5/8\" GWB"]
+            isMetric
+                ? ["600×1200 mm ACT", "600×600 mm ACT", "16 mm Gypsum Board", "Exposed Deck"]
+                : ["2'×4' ACT System", "2'×2' ACT System", "5/8\" GWB", "Exposed Deck"]
         case .door:
-            isMetric ? ["900 × 2100 mm HM", "1800 × 2100 mm HM", "900 × 2100 mm Wood"] : ["36\" × 84\" HM", "72\" × 84\" HM", "36\" × 84\" Wood"]
+            isMetric
+                ? ["900 × 2100 mm HM", "1800 × 2100 mm HM", "900 × 2100 mm Wood", "3000 × 3000 mm Overhead"]
+                : ["36\" × 84\" HM", "72\" × 84\" HM", "36\" × 84\" Wood", "10' × 10' Overhead"]
         case .window:
-            isMetric ? ["1200 × 1500 mm Fixed", "900 × 1200 mm Fixed"] : ["48\" × 60\" Fixed", "36\" × 48\" Fixed"]
+            isMetric
+                ? ["1200 × 1500 mm Fixed", "900 × 1200 mm Fixed", "Storefront Low-E"]
+                : ["48\" × 60\" Fixed", "36\" × 48\" Fixed", "Storefront Low-E"]
         case .pipe, .duct, .conduit:
             mepSchedules(for: semanticClass, isMetric: isMetric)
-        default:
-            []
+        case .column:
+            isMetric ? ["W250×49", "HSS 200×200×10", "450×450 mm Concrete"] : ["W10×49", "W12×65", "HSS 8×8×3/8", "18\"×18\" Concrete"]
+        case .beam:
+            isMetric ? ["W410×54", "HSS 250×150×10", "300×600 mm Concrete"] : ["W16×36", "W18×50", "W21×62", "12\"×24\" Concrete"]
+        case .footing:
+            isMetric ? ["1800×1800×450 mm", "600×300 mm Strip", "150 mm Pad"] : ["72\"×72\"×18\"", "24\"×12\" Strip", "6\" Pad"]
+        case .stair:
+            ["Steel Pan Concrete", "Monolithic Concrete", "Open Metal Grating"]
+        case .ramp:
+            ["ADA 1:12 Concrete", "Steel Utility"]
+        case .railing:
+            ["42\" Pipe Guardrail", "42\" Glass Balustrade", "34\"–38\" Wall Handrail"]
+        case .roof:
+            isMetric ? ["TPO 150 mm Insul", "Standing Seam Metal", "Built-Up Gravel"] : ["TPO 6\" Insul", "Standing Seam Metal", "Built-Up Gravel"]
+        case .curtainWall:
+            ["2.5\"×6\" Exterior Glazing", "2\"×4.5\" Storefront", "Unitized Facade"]
+        case .flowTerminal:
+            ["24\"×24\" Supply Diffuser", "24\"×24\" Return Grille", "Wall Hung Sink", "Floor Drain"]
+        case .distributionControl:
+            ["200A 120/208V", "400A 277/480V", "BAS Control Cabinet", "60A Disconnect"]
+        case .pipeFitting:
+            ["90° LR Elbow", "Reducing Tee", "Ball Valve", "Slip-On Flange"]
+        case .ductFitting:
+            ["90° Radius Elbow", "Transition", "Branch Takeoff", "Volume Damper"]
+        case .surface:
+            ["24\" Deep Base Cabinet", "Solid Surface Counter", "Utility Table"]
+        case .object:
+            ["Equipment Skid", "Tall Storage Cabinet", "Standard Fixture"]
+        case .trim:
+            ["4\" Rubber Base", "Corner Guard", "Metal Coping"]
+        case .penetration:
+            ["Firestop Sleeve", "Cast-in Collar", "Rated Wall Opening"]
+        case .space:
+            ["Mechanical Room", "Office Zone", "Corridor", "Plenum"]
+        case .unclassified:
+            ["Generic"]
         }
     }
 }
