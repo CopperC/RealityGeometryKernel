@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/BIMAssemblyModel.swift": {
-    "mtime": 1798749817.9668248,
-    "seen": 1798783512.657351,
-    "ast_hash": "c485e2ed77fef5a676adb4cca914a534",
+    "mtime": 1798874248.3153527,
+    "seen": 1798874540.3495748,
+    "ast_hash": "0e52aee12865f9e4f89c133058ef988c",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/BIMBulkEditEngine.swift": {
@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/04_TopologyAndModeling/IFCConstraintSolver.swift": {
-    "mtime": 1798752580.7269223,
-    "seen": 1798783512.65737,
-    "ast_hash": "8d49fd3e19d05f317027feea6707d236",
+    "mtime": 1798874248.299199,
+    "seen": 1798874540.3495958,
+    "ast_hash": "e8fb4c94401bd53bd31a9e16e7a5d6e3",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/04_TopologyAndModeling/MEPPrimitiveEngine.swift": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/04_TopologyAndModeling/WallOpeningDetector.swift": {
-    "mtime": 1798701028.2000148,
-    "seen": 1798783512.657373,
-    "ast_hash": "9ebc6916321b693cca5bed168bf145fc",
+    "mtime": 1798874248.2678907,
+    "seen": 1798874540.349602,
+    "ast_hash": "23b285c91beef3c35d053e00368a9604",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/05_VerificationQA/DeviationLOAEngine.swift": {
@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/04_TopologyAndModeling/RoomPlanIFCAuthoringEngine.swift": {
-    "mtime": 1798873235.4455616,
-    "seen": 1798873633.062817,
-    "ast_hash": "b4466b04ebdaa8502d0b850d1b4d1e42",
+    "mtime": 1798874248.2873783,
+    "seen": 1798874540.349598,
+    "ast_hash": "9d21962ad631cd74419e071320c14519",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Catalog/IFCStandardValueRegistry.swift": {
@@ -498,9 +498,9 @@
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/RoomPlanIFCAuthoringTests.swift": {
-    "mtime": 1798873306.2537467,
-    "seen": 1798873633.0628538,
-    "ast_hash": "8aa5320774e45962bdf4e9a60f6e8da8",
+    "mtime": 1798874314.0917592,
+    "seen": 1798874540.349634,
+    "ast_hash": "b6883724e9227210caac9d6f3e238951",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/CustomBIMArchetype.swift": {
