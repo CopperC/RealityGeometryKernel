@@ -769,7 +769,8 @@ public enum RoomPlanIFCAuthoringEngine {
         planarGroups: [PointGroup],
         lidarSample: [SIMD3<Float>]
     ) -> AlignmentSolution {
-        guard !planarGroups.isEmpty, !lidarSample.isEmpty else {
+        // Require at least 2 planar envelope surfaces and >= 100 real LiDAR points so sparse MEP spot scans never drag a locked ARWorldMap envelope
+        guard planarGroups.count >= 2, lidarSample.count >= 100 else {
             return AlignmentSolution(yawRad: 0, translation: .zero, didRealign: false)
         }
         let idStats = evaluateAlignment(planarGroups: planarGroups, lidarSample: lidarSample, yawRad: 0, translation: .zero)

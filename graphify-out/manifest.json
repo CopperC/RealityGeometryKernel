@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/BoundingBox3D.swift": {
-    "mtime": 1798701028.1442437,
-    "seen": 1798783512.6573539,
-    "ast_hash": "e984534e021cafeb6529228a1f6b95ae",
+    "mtime": 1798871192.5424216,
+    "seen": 1798871560.0451431,
+    "ast_hash": "47d837f06eaf92ba393c720d9b6bbd4d",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/BulkEditableBIMItem.swift": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/NeuralPriorModels.swift": {
-    "mtime": 1798701045.8042321,
-    "seen": 1798783512.6573598,
-    "ast_hash": "716a1300894b98c0c5ea62f82f05a5fa",
+    "mtime": 1798871094.8846986,
+    "seen": 1798871560.04515,
+    "ast_hash": "40b931ab05f418c308bef5903d34bf7c",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/PointClassification.swift": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/05_VerificationQA/RaycastPicker.swift": {
-    "mtime": 1798701028.206913,
-    "seen": 1798783512.6573749,
-    "ast_hash": "e922a4e097152316fe0bab592f713def",
+    "mtime": 1798871278.7671993,
+    "seen": 1798871560.0451689,
+    "ast_hash": "46e3ea77c55248ea9e6889f79ed71ee7",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/06_SyntheticQA/CommercialStressSuiteGenerator.swift": {
@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/04_TopologyAndModeling/RoomPlanIFCAuthoringEngine.swift": {
-    "mtime": 1798865320.9708352,
-    "seen": 1798867759.4028769,
-    "ast_hash": "0d7f93c7b92d9d1118aa4aedc513cb78",
+    "mtime": 1798871294.9437535,
+    "seen": 1798871560.045163,
+    "ast_hash": "83df8cfd9397c782c8d481e6741ae563",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Catalog/IFCStandardValueRegistry.swift": {
@@ -495,6 +495,12 @@
     "mtime": 1798867497.5810225,
     "seen": 1798867759.402905,
     "ast_hash": "0630d76571f94bae49687073cf411d80",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/RoomPlanIFCAuthoringTests.swift": {
+    "mtime": 1798871258.1213243,
+    "seen": 1798871560.0451992,
+    "ast_hash": "4c8c8001fa7a462ed59cc6f99987bb78",
     "semantic_hash": ""
   }
 }
