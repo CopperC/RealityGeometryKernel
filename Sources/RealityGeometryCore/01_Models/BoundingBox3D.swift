@@ -46,6 +46,15 @@ public struct BoundingBox3D: Codable, Equatable, Hashable, Sendable {
             point.z >= minZ && point.z <= maxZ
     }
 
+    public mutating func expand(toInclude point: SIMD3<Float>) {
+        minX = min(minX, point.x)
+        minY = min(minY, point.y)
+        minZ = min(minZ, point.z)
+        maxX = max(maxX, point.x)
+        maxY = max(maxY, point.y)
+        maxZ = max(maxZ, point.z)
+    }
+
     public static func compute(from points: [PointVertex]) -> BoundingBox3D {
         guard let first = points.first else { return .empty }
         var minP = first.position

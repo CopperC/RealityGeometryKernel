@@ -15,6 +15,8 @@ public struct RoomPlanPriorObject: Codable, Equatable, Hashable, Identifiable, S
     public var dimZ: Float
     /// Column-major 4x4 ARKit world transform (16 floats).
     public var transformColumns: [Float]
+    /// Optional local-space polygon outline (`[x0, y0, z0, x1, y1, z1, ...]`) from iOS 17+ `CapturedRoom.Surface.polygonCorners`.
+    public var polygonCornerCoords: [Float]?
     public var confidence: Float
 
     public init(
@@ -24,6 +26,7 @@ public struct RoomPlanPriorObject: Codable, Equatable, Hashable, Identifiable, S
         center: SIMD3<Float>,
         dimensions: SIMD3<Float>,
         transformColumns: [Float] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        polygonCorners: [SIMD3<Float>] = [],
         confidence: Float = 0.85
     ) {
         self.id = id
@@ -36,7 +39,31 @@ public struct RoomPlanPriorObject: Codable, Equatable, Hashable, Identifiable, S
         dimY = max(0.05, dimensions.y)
         dimZ = max(0.05, dimensions.z)
         self.transformColumns = transformColumns
+        if !polygonCorners.isEmpty {
+            var flat: [Float] = []
+            flat.reserveCapacity(polygonCorners.count * 3)
+            for c in polygonCorners {
+                flat.append(c.x)
+                flat.append(c.y)
+                flat.append(c.z)
+            }
+            polygonCornerCoords = flat
+        } else {
+            polygonCornerCoords = nil
+        }
         self.confidence = confidence
+    }
+
+    public var polygonCorners: [SIMD3<Float>] {
+        guard let coords = polygonCornerCoords, coords.count >= 9 else { return [] }
+        let count = coords.count / 3
+        var out: [SIMD3<Float>] = []
+        out.reserveCapacity(count)
+        for i in 0 ..< count {
+            let base = i * 3
+            out.append(SIMD3<Float>(coords[base], coords[base + 1], coords[base + 2]))
+        }
+        return out
     }
 
     public var center: SIMD3<Float> { SIMD3<Float>(centerX, centerY, centerZ) }

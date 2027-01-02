@@ -117,7 +117,21 @@ public enum RaycastPicker {
         let pad: Float = 0.08
 
         for group in groups {
-            guard let summary = group.planeSummary else { continue }
+            guard let summary = group.planeSummary else {
+                if let b = group.bounds,
+                   rayIntersectsAABB(rayOrigin: rayOrigin, rayDir: dir, box: b, padding: 0.04) {
+                    let center = b.center
+                    let t = simd_dot(center - rayOrigin, dir)
+                    if t > 0.05 {
+                        let score = t + 0.35
+                        if score < bestScore {
+                            bestScore = score
+                            bestGroup = group
+                        }
+                    }
+                }
+                continue
+            }
             let n = simd_length(summary.normal) > 1e-5 ? simd_normalize(summary.normal) : SIMD3<Float>(0, 0, 1)
             let frame = summary.resolvedLocalFrame(fallbackBounds: group.bounds)
             let slabTol = max(0.14, summary.depthThicknessMeters + 0.06)
@@ -321,5 +335,32 @@ public enum RaycastPicker {
             }
         }
         return bestHit
+    }
+
+    private static func rayIntersectsAABB(
+        rayOrigin: SIMD3<Float>,
+        rayDir: SIMD3<Float>,
+        box: BoundingBox3D,
+        padding: Float
+    ) -> Bool {
+        let bMin = SIMD3<Float>(box.minX - padding, box.minY - padding, box.minZ - padding)
+        let bMax = SIMD3<Float>(box.maxX + padding, box.maxY + padding, box.maxZ + padding)
+        var tMin: Float = 0.05
+        var tMax = Float.greatestFiniteMagnitude
+        for axis in 0 ..< 3 {
+            let d = rayDir[axis]
+            if abs(d) < 1e-6 {
+                if rayOrigin[axis] < bMin[axis] || rayOrigin[axis] > bMax[axis] { return false }
+            } else {
+                let invD = 1.0 / d
+                var t0 = (bMin[axis] - rayOrigin[axis]) * invD
+                var t1 = (bMax[axis] - rayOrigin[axis]) * invD
+                if t0 > t1 { swap(&t0, &t1) }
+                tMin = max(tMin, t0)
+                tMax = min(tMax, t1)
+                if tMax < tMin { return false }
+            }
+        }
+        return tMax >= tMin
     }
 }
