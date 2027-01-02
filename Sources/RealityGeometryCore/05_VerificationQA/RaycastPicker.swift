@@ -118,8 +118,16 @@ public enum RaycastPicker {
 
         for group in groups {
             guard let summary = group.planeSummary else {
-                if let b = group.bounds,
-                   rayIntersectsAABB(rayOrigin: rayOrigin, rayDir: dir, box: b, padding: 0.04) {
+                if let obb = group.orientedBox {
+                    if let t = obb.rayIntersectionDistance(rayOrigin: rayOrigin, rayDirection: dir, padding: 0.05) {
+                        let score = t + 0.30
+                        if score < bestScore {
+                            bestScore = score
+                            bestGroup = group
+                        }
+                    }
+                } else if let b = group.bounds,
+                          rayIntersectsAABB(rayOrigin: rayOrigin, rayDir: dir, box: b, padding: 0.04) {
                     let center = b.center
                     let t = simd_dot(center - rayOrigin, dir)
                     if t > 0.05 {

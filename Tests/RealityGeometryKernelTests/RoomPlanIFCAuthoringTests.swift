@@ -99,8 +99,9 @@ final class RoomPlanIFCAuthoringTests: XCTestCase {
         XCTAssertGreaterThan(abs(tableGrp?.planeSummary?.normalY ?? 0), 0.95)
         XCTAssertEqual(tableGrp?.planeSummary?.originY ?? 0, 0.8, accuracy: 0.02)
         XCTAssertNil(cabGrp?.planeSummary)
+        XCTAssertNotNil(cabGrp?.orientedBox)
 
-        // RaycastPicker hits non-planar 3D RoomPlan cabinet via bounding-box intersection
+        // RaycastPicker hits non-planar 3D RoomPlan cabinet via oriented bounding-box intersection
         if let cabGrp {
             let hit = RaycastPicker.hitTestGroup(
                 hit: nil,
@@ -111,6 +112,28 @@ final class RoomPlanIFCAuthoringTests: XCTestCase {
             )
             XCTAssertEqual(hit?.id, cabGrp.id)
         }
+    }
+
+    func testRoomPlanOpeningCategoryMapsToIfcOpeningElement() {
+        let wallPrior = RoomPlanPriorObject(
+            category: "wall",
+            center: SIMD3(0, 1.35, -1.5),
+            dimensions: SIMD3(4.0, 2.7, 0.12)
+        )
+        let openingPrior = RoomPlanPriorObject(
+            category: "opening",
+            center: SIMD3(0, 1.1, -1.5),
+            dimensions: SIMD3(1.0, 2.1, 0.15)
+        )
+        XCTAssertEqual(openingPrior.ifcEntityHint, "IfcOpeningElement")
+        XCTAssertEqual(openingPrior.ifcPredefinedType, "OPENING")
+        XCTAssertEqual(openingPrior.ifcMarkPrefix, "OP")
+        let shell = RoomPlanIFCAuthoringEngine.buildIFCShell(from: [wallPrior, openingPrior], spacingMeters: 0.25)
+        XCTAssertEqual(shell.openings.count, 1)
+        let op = shell.openings[0]
+        XCTAssertEqual(op.bimProfile?.ifcEntity, "IfcOpeningElement")
+        XCTAssertEqual(op.bimProfile?.predefinedType, "OPENING")
+        XCTAssertEqual(op.bimProfile?.tag, "OP-01")
     }
 
     func testAlignAndRebindSnapsShiftedRoomPlanOntoLiDAR() {

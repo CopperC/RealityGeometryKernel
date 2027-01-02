@@ -80,6 +80,7 @@ public struct RoomPlanPriorObject: Codable, Equatable, Hashable, Identifiable, S
         case "table": "Casework / Work Surface"
         case "washerdryer": "Laundry Appliance"
         case "door": isOpen == true ? "Door (Open)" : "Door"
+        case "opening": "Wall Opening"
         default: category.capitalized
         }
     }
@@ -109,6 +110,8 @@ public struct RoomPlanPriorObject: Codable, Equatable, Hashable, Identifiable, S
             "IfcDoor"
         case "window":
             "IfcWindow"
+        case "opening":
+            "IfcOpeningElement"
         case "wall":
             "IfcWall"
         case "floor":
@@ -136,6 +139,7 @@ public struct RoomPlanPriorObject: Codable, Equatable, Hashable, Identifiable, S
         case "stairs": "STRAIGHT"
         case "door": "DOOR"
         case "window": "WINDOW"
+        case "opening": "OPENING"
         case "wall": "STANDARD"
         case "floor": "FLOOR"
         default: "NOTDEFINED"
@@ -151,6 +155,7 @@ public struct RoomPlanPriorObject: Codable, Equatable, Hashable, Identifiable, S
         case "stairs": "STR"
         case "door": "DR"
         case "window": "WIN"
+        case "opening": "OP"
         case "wall": "W"
         case "floor": "FL"
         default: "OBJ"

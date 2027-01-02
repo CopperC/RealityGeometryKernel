@@ -32,6 +32,7 @@ public struct AutoClassifyConfig: Equatable, Codable, Sendable {
     public var includeMEPAndPenetrations: Bool
     public var includeSurfacesAndObjects: Bool
     public var minConfidencePercent: Int
+    public var skipAlreadyClassifiedPoints: Bool
 
     public init(
         tolerance: AutoClassifyTolerancePreset = .balanced,
@@ -39,7 +40,8 @@ public struct AutoClassifyConfig: Equatable, Codable, Sendable {
         includeOpeningsAndTrim: Bool = true,
         includeMEPAndPenetrations: Bool = true,
         includeSurfacesAndObjects: Bool = true,
-        minConfidencePercent: Int = 45
+        minConfidencePercent: Int = 45,
+        skipAlreadyClassifiedPoints: Bool = true
     ) {
         self.tolerance = tolerance
         self.includeArchShell = includeArchShell
@@ -47,6 +49,18 @@ public struct AutoClassifyConfig: Equatable, Codable, Sendable {
         self.includeMEPAndPenetrations = includeMEPAndPenetrations
         self.includeSurfacesAndObjects = includeSurfacesAndObjects
         self.minConfidencePercent = minConfidencePercent
+        self.skipAlreadyClassifiedPoints = skipAlreadyClassifiedPoints
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        tolerance = try container.decode(AutoClassifyTolerancePreset.self, forKey: .tolerance)
+        includeArchShell = try container.decode(Bool.self, forKey: .includeArchShell)
+        includeOpeningsAndTrim = try container.decode(Bool.self, forKey: .includeOpeningsAndTrim)
+        includeMEPAndPenetrations = try container.decode(Bool.self, forKey: .includeMEPAndPenetrations)
+        includeSurfacesAndObjects = try container.decode(Bool.self, forKey: .includeSurfacesAndObjects)
+        minConfidencePercent = try container.decode(Int.self, forKey: .minConfidencePercent)
+        skipAlreadyClassifiedPoints = try container.decodeIfPresent(Bool.self, forKey: .skipAlreadyClassifiedPoints) ?? true
     }
 }
 
@@ -138,15 +152,21 @@ public struct AutoClassifyPriors: Sendable {
     public let topology: SceneTopologyGraph?
     public let mesh: ReconstructedMesh?
     public let roomPlanPriors: [RoomPlanPriorObject]
+    public let existingGroupIndices: [UInt16]
+    public let existingGroups: [PointGroup]
 
     public init(
         topology: SceneTopologyGraph? = nil,
         mesh: ReconstructedMesh? = nil,
-        roomPlanPriors: [RoomPlanPriorObject] = []
+        roomPlanPriors: [RoomPlanPriorObject] = [],
+        existingGroupIndices: [UInt16] = [],
+        existingGroups: [PointGroup] = []
     ) {
         self.topology = topology
         self.mesh = mesh
         self.roomPlanPriors = roomPlanPriors
+        self.existingGroupIndices = existingGroupIndices
+        self.existingGroups = existingGroups
     }
 }
 
@@ -181,6 +201,7 @@ public enum SpatialAutoClassifier {
         let voxelSize: Float
         let floorY: Float
         let ceilingY: Float?
+        let dominantAzimuthDeg: Double
     }
 
     public static func classify(
@@ -230,12 +251,60 @@ public enum SpatialAutoClassifier {
             keyToIndex[voxels[idx].key] = idx
         }
         computeVoxelPCANormals(voxels: &voxels, keyToIndex: keyToIndex)
-        let dominantAzimuthDeg = estimateDominantAzimuthDegrees(from: voxels)
+        let azimuthEstimate = estimateDominantAzimuthDegrees(from: voxels)
+        let existingWallAzimuth = estimateExistingWallAzimuthDegrees(from: priors.existingGroups)
+        let dominantAzimuthDeg: Double
+        let hasWallAzimuth: Bool
+        if let existingWallAzimuth, config.skipAlreadyClassifiedPoints || azimuthEstimate.wallVotes < 15 {
+            dominantAzimuthDeg = existingWallAzimuth
+            hasWallAzimuth = true
+        } else {
+            dominantAzimuthDeg = azimuthEstimate.degrees
+            hasWallAzimuth = azimuthEstimate.wallVotes >= 15
+        }
 
         var candidates: [AutoClassifyCandidate] = []
         var proposedWalls: [PointGroup] = []
         var proposedHostGroups: [PointGroup] = []
         var classCounters: [SemanticClass: Int] = [:]
+
+        let protectExisting = config.skipAlreadyClassifiedPoints
+            && !priors.existingGroups.isEmpty
+            && priors.existingGroupIndices.count == points.count
+
+        let existingFloorY = priors.existingGroups
+            .filter { $0.semanticClass == .floor }
+            .compactMap { $0.planeSummary?.originY }
+            .min()
+        let existingCeilingY = priors.existingGroups
+            .filter { $0.semanticClass == .ceiling }
+            .compactMap { $0.planeSummary?.originY }
+            .max()
+
+        if protectExisting {
+            for i in voxels.indices {
+                let originalCount = voxels[i].allPointIndices.count
+                guard originalCount > 0 else { continue }
+                let remaining = voxels[i].allPointIndices.filter { idx in
+                    idx < priors.existingGroupIndices.count && priors.existingGroupIndices[idx] == 0
+                }
+                if remaining.isEmpty || remaining.count * 2 < originalCount {
+                    voxels[i].consumed = true
+                } else {
+                    voxels[i].allPointIndices = remaining
+                    voxels[i].highConfCount = remaining.count(where: { points[$0].confidence >= 1 })
+                }
+            }
+            for grp in priors.existingGroups {
+                classCounters[grp.semanticClass, default: 0] += 1
+                if grp.semanticClass == .wall {
+                    proposedWalls.append(grp)
+                    proposedHostGroups.append(grp)
+                } else if grp.semanticClass == .floor || grp.semanticClass == .ceiling {
+                    proposedHostGroups.append(grp)
+                }
+            }
+        }
 
         func nextSeq(for semanticClass: SemanticClass) -> Int {
             let next = (classCounters[semanticClass] ?? 0) + 1
@@ -244,15 +313,24 @@ public enum SpatialAutoClassifier {
         }
 
         let scanBounds = BoundingBox3D.compute(from: points)
-        var floorY: Float = scanBounds.minY
-        var ceilingY: Float?
+        var floorY: Float = existingFloorY ?? scanBounds.minY
+        var ceilingY: Float? = existingCeilingY
 
         // Stage 1: Horizontal Datums (Floor & Ceilings)
-        let hDatums = extractHorizontalDatums(voxels: &voxels, points: points, scanBounds: scanBounds, slabTol: slabTol)
-        if let f = hDatums.floorY {
+        let wallAzimuthDeg: Double? = hasWallAzimuth ? dominantAzimuthDeg : nil
+        let hDatums = extractHorizontalDatums(
+            voxels: &voxels,
+            points: points,
+            scanBounds: scanBounds,
+            slabTol: slabTol,
+            wallAzimuthDeg: wallAzimuthDeg
+        )
+        if existingFloorY == nil, let f = hDatums.floorY {
             floorY = f
         }
-        ceilingY = hDatums.primaryCeilingY
+        if ceilingY == nil {
+            ceilingY = hDatums.primaryCeilingY
+        }
 
         let ctx = StageContext(
             points: points,
@@ -261,7 +339,8 @@ public enum SpatialAutoClassifier {
             slabTol: slabTol,
             voxelSize: voxelSize,
             floorY: floorY,
-            ceilingY: ceilingY
+            ceilingY: ceilingY,
+            dominantAzimuthDeg: dominantAzimuthDeg
         )
 
         if config.includeArchShell {
@@ -294,7 +373,7 @@ public enum SpatialAutoClassifier {
             var wallGroupsTemp: [(PlaneCandidateHit, PointGroup)] = []
             for hit in wallHits {
                 // Holistic convex freestanding + Apple Neural Prior guard: keep compact cube/cabinet/table faces for Stage 5 Objects
-                if let matched = matchingTopologyPatch(for: hit.summary, in: resolvedTopology) {
+                if let summary = hit.summary, let matched = matchingTopologyPatch(for: summary, in: resolvedTopology) {
                     let isFreestandingCube = matched.role == .freestandingFace
                         && matched.convexEdgeCount >= 2
                         && matched.heightMeters < roomHeight * 0.72
@@ -423,17 +502,54 @@ public enum SpatialAutoClassifier {
         if config.includeSurfacesAndObjects, !priors.roomPlanPriors.isEmpty {
             let skipCats: Set = ["wall", "floor", "ceiling", "door", "window", "opening"]
             for obj in priors.roomPlanPriors where !skipCats.contains(obj.category.lowercased()) {
+                if config.skipAlreadyClassifiedPoints,
+                   isRoomPlanPriorInExistingGroups(obj, existingGroups: priors.existingGroups) {
+                    continue
+                }
+                // Upgrade any overlapping generic Stage 5 cluster from this run to the semantic RoomPlan IFC entity
+                candidates.removeAll { cand in
+                    guard !cand.constraintBadges.contains("Apple RoomPlan"),
+                          cand.semanticClass == .object || cand.semanticClass == .surface,
+                          case let .planarGroup(grp, _) = cand.payload else {
+                        return false
+                    }
+                    return doesRoomPlanPriorMatchGroup(obj, group: grp)
+                }
                 let semClass = obj.suggestedSemanticClass
                 let seq = nextSeq(for: semClass)
                 let groupID = UUID()
                 let b = obj.bounds
-                let summary = PlanarObjectSummary(
-                    origin: obj.center,
-                    normal: SIMD3<Float>(0, 1, 0),
-                    widthMeters: obj.dimX,
-                    heightMeters: obj.dimZ,
-                    depthThicknessMeters: obj.dimY
-                )
+                let frame = orthonormalFrame(from: obj)
+                let isTable = obj.category.lowercased() == "table"
+                let summary: PlanarObjectSummary?
+                let orientedBox: OrientedBoundingBox3D?
+                if isTable {
+                    let topOrigin = obj.center + frame.axisV * (obj.dimY * 0.5)
+                    var tbl = PlanarObjectSummary(
+                        origin: topOrigin,
+                        normal: frame.axisV,
+                        widthMeters: obj.dimX,
+                        heightMeters: obj.dimZ,
+                        depthThicknessMeters: obj.dimY
+                    )
+                    tbl.setLocalFrame(
+                        axisU: frame.axisU,
+                        axisV: frame.normal,
+                        uRange: -obj.dimX * 0.5 ... obj.dimX * 0.5,
+                        vRange: -obj.dimZ * 0.5 ... obj.dimZ * 0.5
+                    )
+                    summary = tbl
+                    orientedBox = nil
+                } else {
+                    summary = nil
+                    orientedBox = OrientedBoundingBox3D(
+                        center: obj.center,
+                        axisU: frame.axisU,
+                        axisV: frame.axisV,
+                        axisW: frame.normal,
+                        halfExtents: obj.dimensions * 0.5
+                    )
+                }
                 var profile = IFCBIMProfile.makeDefault(
                     context: IFCBIMProfile.BuildContext(
                         groupID: groupID,
@@ -457,6 +573,7 @@ public enum SpatialAutoClassifier {
                     primitiveKind: .plane,
                     pointCount: 0,
                     bounds: b,
+                    orientedBox: orientedBox,
                     planeSummary: summary,
                     bimProfile: profile
                 )
@@ -530,7 +647,7 @@ public enum SpatialAutoClassifier {
                 return lhs.confidencePercent > rhs.confidencePercent
             },
             dominantAzimuthDegrees: dominantAzimuthDeg,
-            finishedFloorY: hDatums.floorY,
+            finishedFloorY: existingFloorY ?? hDatums.floorY,
             primaryCeilingY: ceilingY,
             elapsedSeconds: CFAbsoluteTimeGetCurrent() - startTime,
             totalAnalyzedPoints: points.count,
@@ -758,14 +875,16 @@ public enum SpatialAutoClassifier {
         }
     }
 
-    private static func estimateDominantAzimuthDegrees(from voxels: [AnalysisVoxel]) -> Double {
+    private static func estimateDominantAzimuthDegrees(from voxels: [AnalysisVoxel]) -> (degrees: Double, wallVotes: Int) {
         var bins = Array(repeating: 0, count: 180)
+        var wallVotes = 0
         for v in voxels where v.highConfCount > 0 && abs(v.normal.y) < 0.25 && v.planarity > 0.28 {
             let angle = atan2(Double(v.normal.z), Double(v.normal.x)) * 180.0 / .pi
             var folded = angle.truncatingRemainder(dividingBy: 180.0)
             if folded < 0 { folded += 180.0 }
             let bin = min(179, max(0, Int(folded.rounded()) % 180))
             bins[bin] += 1
+            wallVotes += 1
         }
         // Fold orthogonal pairs (theta & theta+90) so dominant building grid locks cleanly
         var bestBin = 0
@@ -779,17 +898,119 @@ public enum SpatialAutoClassifier {
                 bestBin = b
             }
         }
-        return Double(bestBin)
+        // Circular weighted mean across ±3° around bestBin and orthogonal bestBin + 90° for sub-degree precision
+        var sumSin = 0.0
+        var sumCos = 0.0
+        for delta in -3 ... 3 {
+            let bA = (bestBin + delta + 180) % 180
+            let bB = (bestBin + 90 + delta + 180) % 180
+            let wA = Double(bins[bA])
+            let wB = Double(bins[bB])
+            if wA > 0 {
+                let rad4 = Double(bA) * 4.0 * .pi / 180.0
+                sumSin += sin(rad4) * wA
+                sumCos += cos(rad4) * wA
+            }
+            if wB > 0 {
+                let rad4 = Double(bB) * 4.0 * .pi / 180.0
+                sumSin += sin(rad4) * wB
+                sumCos += cos(rad4) * wB
+            }
+        }
+        var refined = Double(bestBin)
+        if sumSin != 0 || sumCos != 0 {
+            refined = (atan2(sumSin, sumCos) * 180.0 / .pi) / 4.0
+            while refined < 0 { refined += 90.0 }
+            while refined >= 90.0 { refined -= 90.0 }
+        }
+        return (refined, wallVotes)
+    }
+
+    private static func estimateExistingWallAzimuthDegrees(from groups: [PointGroup]) -> Double? {
+        let walls = groups.filter { $0.semanticClass == .wall && $0.planeSummary != nil }
+        guard let largest = walls.max(by: { ($0.planeSummary?.areaSquareMeters ?? 0) < ($1.planeSummary?.areaSquareMeters ?? 0) }),
+              let s = largest.planeSummary else {
+            return nil
+        }
+        let nXZ = SIMD2<Double>(Double(s.normalX), Double(s.normalZ))
+        guard simd_length(nXZ) > 0.25 else { return nil }
+        var deg = atan2(nXZ.y, nXZ.x) * 180.0 / .pi
+        deg = deg.truncatingRemainder(dividingBy: 90.0)
+        if deg < 0 { deg += 90.0 }
+        return deg
+    }
+
+    private static func orthonormalFrame(from prior: RoomPlanPriorObject) -> (axisU: SIMD3<Float>, axisV: SIMD3<Float>, normal: SIMD3<Float>) {
+        let c = prior.transformColumns
+        let uRaw: SIMD3<Float>
+        let vRaw: SIMD3<Float>
+        let nRaw: SIMD3<Float>
+        if c.count == 16 {
+            uRaw = SIMD3<Float>(c[0], c[1], c[2])
+            vRaw = SIMD3<Float>(c[4], c[5], c[6])
+            nRaw = SIMD3<Float>(c[8], c[9], c[10])
+        } else {
+            uRaw = SIMD3<Float>(1, 0, 0)
+            vRaw = SIMD3<Float>(0, 1, 0)
+            nRaw = SIMD3<Float>(0, 0, 1)
+        }
+        let u = simd_length(uRaw) > 1e-4 ? simd_normalize(uRaw) : SIMD3<Float>(1, 0, 0)
+        let v = simd_length(vRaw) > 1e-4 ? simd_normalize(vRaw) : SIMD3<Float>(0, 1, 0)
+        let n = simd_length(nRaw) > 1e-4 ? simd_normalize(nRaw) : SIMD3<Float>(0, 0, 1)
+        return (u, v, n)
+    }
+
+    private static func doesRoomPlanPriorMatchGroup(_ obj: RoomPlanPriorObject, group grp: PointGroup) -> Bool {
+        let grpCenter = grp.orientedBox?.center ?? grp.bounds?.center ?? grp.planeSummary?.origin
+        if let grpCenter, simd_distance(grpCenter, obj.center) < 0.45 {
+            return true
+        }
+        if let b = grp.bounds {
+            let objBounds = obj.bounds
+            let ovX = max(0, min(b.maxX, objBounds.maxX) - max(b.minX, objBounds.minX))
+            let ovY = max(0, min(b.maxY, objBounds.maxY) - max(b.minY, objBounds.minY))
+            let ovZ = max(0, min(b.maxZ, objBounds.maxZ) - max(b.minZ, objBounds.minZ))
+            let ovVol = ovX * ovY * ovZ
+            let objVol = max(1e-4, obj.dimX * obj.dimY * obj.dimZ)
+            if ovVol / objVol > 0.35 {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func isRoomPlanPriorInExistingGroups(
+        _ obj: RoomPlanPriorObject,
+        existingGroups: [PointGroup]
+    ) -> Bool {
+        existingGroups.contains { doesRoomPlanPriorMatchGroup(obj, group: $0) }
     }
 
     // MARK: - Plane Candidate Helpers
 
     private struct PlaneCandidateHit {
-        let summary: PlanarObjectSummary
+        let summary: PlanarObjectSummary?
+        let orientedBox: OrientedBoundingBox3D?
         let pointIndices: [Int]
         let flatnessRMSMeters: Float
         let confidencePercent: Int
         let badges: [String]
+
+        init(
+            summary: PlanarObjectSummary?,
+            orientedBox: OrientedBoundingBox3D? = nil,
+            pointIndices: [Int],
+            flatnessRMSMeters: Float,
+            confidencePercent: Int,
+            badges: [String]
+        ) {
+            self.summary = summary
+            self.orientedBox = orientedBox
+            self.pointIndices = pointIndices
+            self.flatnessRMSMeters = flatnessRMSMeters
+            self.confidencePercent = confidencePercent
+            self.badges = badges
+        }
     }
 
     private static func makePlanarCandidate(
@@ -820,6 +1041,7 @@ public enum SpatialAutoClassifier {
             primitiveKind: .plane,
             pointCount: hit.pointIndices.count,
             bounds: BoundingBox3D.compute(from: selectedPts),
+            orientedBox: hit.orientedBox,
             planeSummary: hit.summary,
             bimProfile: profile
         )
@@ -847,13 +1069,14 @@ public enum SpatialAutoClassifier {
         voxels: inout [AnalysisVoxel],
         points: [PointVertex],
         scanBounds: BoundingBox3D,
-        slabTol: Float
+        slabTol: Float,
+        wallAzimuthDeg: Double?
     ) -> HorizontalDatumResult {
         let binSize: Float = 0.05
         let invBin = 1.0 / binSize
         var hist: [Int: [Int]] = [:]
 
-        for idx in voxels.indices where voxels[idx].highConfCount > 0 && abs(voxels[idx].normal.y) > 0.80 && voxels[idx].planarity > 0.25 {
+        for idx in voxels.indices where !voxels[idx].consumed && voxels[idx].highConfCount > 0 && abs(voxels[idx].normal.y) > 0.80 && voxels[idx].planarity > 0.25 {
             let b = Int(floor(voxels[idx].centroid.y * invBin))
             hist[b, default: []].append(idx)
         }
@@ -882,8 +1105,14 @@ public enum SpatialAutoClassifier {
                     inliers.append(idx)
                 }
             }
-            if let fit = fitHorizontalSlab(voxels: &voxels, voxelIndices: inliers, outwardNormalY: -1.0, badge: "Finished Floor Datum") {
-                floorY = fit.summary.origin.y
+            if let fit = fitHorizontalSlab(
+                voxels: &voxels,
+                voxelIndices: inliers,
+                outwardNormalY: -1.0,
+                badge: "Finished Floor Datum",
+                wallAzimuthDeg: wallAzimuthDeg
+            ) {
+                floorY = fit.summary?.origin.y
                 floorPlanes.append(fit)
             }
         }
@@ -913,7 +1142,13 @@ public enum SpatialAutoClassifier {
             var acceptedAny = false
             for comp in components where comp.count >= 25 {
                 let badge = chosenCeilYs.isEmpty ? "Primary Ceiling Datum" : "Secondary / Deck Ceiling"
-                if let fit = fitHorizontalSlab(voxels: &voxels, voxelIndices: comp, outwardNormalY: 1.0, badge: badge) {
+                if let fit = fitHorizontalSlab(
+                    voxels: &voxels,
+                    voxelIndices: comp,
+                    outwardNormalY: 1.0,
+                    badge: badge,
+                    wallAzimuthDeg: wallAzimuthDeg
+                ) {
                     ceilingPlanes.append(fit)
                     acceptedAny = true
                 }
@@ -936,7 +1171,8 @@ public enum SpatialAutoClassifier {
         voxels: inout [AnalysisVoxel],
         voxelIndices: [Int],
         outwardNormalY: Float,
-        badge: String
+        badge: String,
+        wallAzimuthDeg: Double?
     ) -> PlaneCandidateHit? {
         guard voxelIndices.count >= 20 else { return nil }
         let centroids = voxelIndices.map { voxels[$0].centroid }
@@ -944,7 +1180,14 @@ public enum SpatialAutoClassifier {
         var n = eigen.eigenvectors[0]
         if n.y * outwardNormalY < 0 { n = -n }
         let origin = eigen.centroid
-        let refX = SIMD3<Float>(1, 0, 0)
+        let refX: SIMD3<Float>
+        if let wallAzimuthDeg {
+            let thetaRad = Float(wallAzimuthDeg * .pi / 180.0)
+            refX = SIMD3<Float>(cos(thetaRad), 0, sin(thetaRad))
+        } else {
+            let major = SIMD3<Float>(eigen.eigenvectors[2].x, 0, eigen.eigenvectors[2].z)
+            refX = simd_length(major) > 1e-4 ? simd_normalize(major) : SIMD3<Float>(1, 0, 0)
+        }
         let uRaw = refX - n * simd_dot(refX, n)
         let axisU = simd_length(uRaw) > 1e-4 ? simd_normalize(uRaw) : SIMD3<Float>(0, 0, 1)
         let axisV = simd_normalize(simd_cross(n, axisU))
@@ -1162,7 +1405,10 @@ public enum SpatialAutoClassifier {
         let sorted = hits.sorted { $0.pointIndices.count > $1.pointIndices.count }
         var kept: [PlaneCandidateHit] = []
         for cand in sorted {
-            let cs = cand.summary
+            guard let cs = cand.summary else {
+                kept.append(cand)
+                continue
+            }
             let cFrame = cs.resolvedLocalFrame(fallbackBounds: nil)
             let cAxisU = cFrame.axisU
             let cMinU = cFrame.minU
@@ -1172,8 +1418,7 @@ public enum SpatialAutoClassifier {
 
             var isDuplicate = false
             for ref in kept {
-                let rs = ref.summary
-                guard abs(simd_dot(cs.normal, rs.normal)) > 0.92 else { continue }
+                guard let rs = ref.summary, abs(simd_dot(cs.normal, rs.normal)) > 0.92 else { continue }
                 let planeOffset = abs(simd_dot(cCenter - rs.origin, rs.normal))
                 guard planeOffset < 0.22 else { continue }
                 let rFrame = rs.resolvedLocalFrame(fallbackBounds: nil)
@@ -1481,27 +1726,61 @@ public enum SpatialAutoClassifier {
         ctx: StageContext
     ) -> (semanticClass: SemanticClass, planeHit: PlaneCandidateHit)? {
         guard voxelIndices.count >= 18 else { return nil }
-        var minP = SIMD3<Float>(repeating: .greatestFiniteMagnitude)
-        var maxP = SIMD3<Float>(repeating: -.greatestFiniteMagnitude)
+        let pts = voxelIndices.map { voxels[$0].centroid }
+        let thetaRad = Float(ctx.dominantAzimuthDeg * .pi / 180.0)
+        let gridU = SIMD3<Float>(cos(thetaRad), 0, sin(thetaRad))
+        let gridW = SIMD3<Float>(-sin(thetaRad), 0, cos(thetaRad))
+        let cosSnap15 = cos(Float(15.0 * .pi / 180.0))
+
+        // Align to room grid when cluster PCA lies within 15° of the dominant wall frame; else preserve true local PCA yaw
+        let eigen = SpatialRelationshipEngine.computeEigenDecomposition(of: pts)
+        let pcaRaw = SIMD3<Float>(eigen.eigenvectors[2].x, 0, eigen.eigenvectors[2].z)
+        let localU: SIMD3<Float>
+        let localW: SIMD3<Float>
+        if simd_length(pcaRaw) > 0.25 {
+            let pcaU = simd_normalize(pcaRaw)
+            if abs(simd_dot(pcaU, gridU)) >= cosSnap15 || abs(simd_dot(pcaU, gridW)) >= cosSnap15 {
+                localU = gridU
+                localW = gridW
+            } else {
+                localU = pcaU
+                localW = simd_normalize(simd_cross(SIMD3<Float>(0, 1, 0), pcaU))
+            }
+        } else {
+            localU = gridU
+            localW = gridW
+        }
+
+        var minU = Float.greatestFiniteMagnitude, maxU = -Float.greatestFiniteMagnitude
+        var minY = Float.greatestFiniteMagnitude, maxY = -Float.greatestFiniteMagnitude
+        var minW = Float.greatestFiniteMagnitude, maxW = -Float.greatestFiniteMagnitude
         var topFlatCount = 0
         var topTotalCount = 0
-        for idx in voxelIndices {
-            let p = voxels[idx].centroid
-            minP = simd_min(minP, p)
-            maxP = simd_max(maxP, p)
+        for p in pts {
+            let u = simd_dot(p, localU)
+            let w = simd_dot(p, localW)
+            minU = min(minU, u); maxU = max(maxU, u)
+            minY = min(minY, p.y); maxY = max(maxY, p.y)
+            minW = min(minW, w); maxW = max(maxW, w)
         }
-        let span = maxP - minP
-        let footprint = span.x * span.z
-        guard minP.y <= ctx.floorY + 0.55, footprint >= 0.20 else { return nil }
+        let spanU = max(0.05, maxU - minU)
+        let spanY = max(0.05, maxY - minY)
+        let spanW = max(0.05, maxW - minW)
+        let footprint = spanU * spanW
+        guard minY <= ctx.floorY + 0.55, footprint >= 0.20 else { return nil }
 
-        for idx in voxelIndices where voxels[idx].centroid.y >= maxP.y - 0.12 {
+        for idx in voxelIndices where voxels[idx].centroid.y >= maxY - 0.12 {
             topTotalCount += 1
             if abs(voxels[idx].normal.y) > 0.65 {
                 topFlatCount += 1
             }
         }
-        let topHeightAFF = maxP.y - ctx.floorY
+        let topHeightAFF = maxY - ctx.floorY
         let topFlatRatio = topTotalCount > 0 ? Float(topFlatCount) / Float(topTotalCount) : 0
+        let orientedCenter = localU * ((minU + maxU) * 0.5)
+            + SIMD3<Float>(0, (minY + maxY) * 0.5, 0)
+            + localW * ((minW + maxW) * 0.5)
+
         var allPts: [Int] = []
         for idx in voxelIndices {
             allPts.append(contentsOf: voxels[idx].allPointIndices)
@@ -1509,9 +1788,9 @@ public enum SpatialAutoClassifier {
         }
 
         if topHeightAFF >= 0.55, topHeightAFF <= 1.15, topFlatRatio >= 0.22 {
-            let origin = SIMD3<Float>((minP.x + maxP.x) * 0.5, maxP.y, (minP.z + maxP.z) * 0.5)
-            var summary = PlanarObjectSummary(origin: origin, normal: SIMD3(0, -1, 0), widthMeters: span.x, heightMeters: span.z, depthThicknessMeters: min(0.08, topHeightAFF))
-            summary.setLocalFrame(axisU: SIMD3(1, 0, 0), axisV: SIMD3(0, 0, 1), uRange: -span.x * 0.5 ... span.x * 0.5, vRange: -span.z * 0.5 ... span.z * 0.5)
+            let origin = SIMD3<Float>(orientedCenter.x, maxY, orientedCenter.z)
+            var summary = PlanarObjectSummary(origin: origin, normal: SIMD3(0, -1, 0), widthMeters: spanU, heightMeters: spanW, depthThicknessMeters: min(0.08, topHeightAFF))
+            summary.setLocalFrame(axisU: localU, axisV: localW, uRange: -spanU * 0.5 ... spanU * 0.5, vRange: -spanW * 0.5 ... spanW * 0.5)
             return (.surface, PlaneCandidateHit(
                 summary: summary,
                 pointIndices: allPts,
@@ -1521,17 +1800,21 @@ public enum SpatialAutoClassifier {
             ))
         }
 
-        if span.y >= 0.75 {
-            let origin = SIMD3<Float>((minP.x + maxP.x) * 0.5, (minP.y + maxP.y) * 0.5, maxP.z)
-            let n = SIMD3<Float>(0, 0, -1)
-            var summary = PlanarObjectSummary(origin: origin, normal: n, widthMeters: span.x, heightMeters: span.y, depthThicknessMeters: span.z)
-            summary.setLocalFrame(axisU: SIMD3(-1, 0, 0), axisV: SIMD3(0, 1, 0), uRange: -span.x * 0.5 ... span.x * 0.5, vRange: -span.y * 0.5 ... span.y * 0.5)
+        if spanY >= 0.75 {
+            let obb = OrientedBoundingBox3D(
+                center: orientedCenter,
+                axisU: localU,
+                axisV: SIMD3<Float>(0, 1, 0),
+                axisW: localW,
+                halfExtents: SIMD3<Float>(spanU * 0.5, spanY * 0.5, spanW * 0.5)
+            )
             return (.object, PlaneCandidateHit(
-                summary: summary,
+                summary: nil,
+                orientedBox: obb,
                 pointIndices: allPts,
                 flatnessRMSMeters: 0.03,
                 confidencePercent: 64,
-                badges: ["Floor-Supported Volume", String(format: "H %.2f m", span.y)]
+                badges: ["Floor-Supported Volume", String(format: "H %.2f m", spanY)]
             ))
         }
         return nil

@@ -516,6 +516,152 @@ public struct SpatialRelationship: Codable, Equatable, Hashable, Identifiable, S
     }
 }
 
+/// Orthonormal 3D oriented bounding box for non-planar RoomPlan & Auto-Classify objects
+/// (casework, appliances, TVs, furniture, stairs) so wireframes and hit-testing align to true room yaw.
+public struct OrientedBoundingBox3D: Codable, Equatable, Hashable, Sendable {
+    public var centerX: Float
+    public var centerY: Float
+    public var centerZ: Float
+    public var axisUX: Float
+    public var axisUY: Float
+    public var axisUZ: Float
+    public var axisVX: Float
+    public var axisVY: Float
+    public var axisVZ: Float
+    public var axisWX: Float
+    public var axisWY: Float
+    public var axisWZ: Float
+    public var halfExtentX: Float
+    public var halfExtentY: Float
+    public var halfExtentZ: Float
+
+    public init(
+        center: SIMD3<Float>,
+        axisU: SIMD3<Float>,
+        axisV: SIMD3<Float>,
+        axisW: SIMD3<Float>,
+        halfExtents: SIMD3<Float>
+    ) {
+        let u = simd_length(axisU) > 1e-5 ? simd_normalize(axisU) : SIMD3<Float>(1, 0, 0)
+        var v = axisV - u * simd_dot(axisV, u)
+        if simd_length(v) <= 1e-5 {
+            let fallback = abs(u.y) < 0.9 ? SIMD3<Float>(0, 1, 0) : SIMD3<Float>(0, 0, 1)
+            v = fallback - u * simd_dot(fallback, u)
+        }
+        v = simd_normalize(v)
+        var w = axisW - u * simd_dot(axisW, u) - v * simd_dot(axisW, v)
+        if simd_length(w) <= 1e-5 {
+            w = simd_cross(u, v)
+        }
+        w = simd_normalize(w)
+
+        centerX = center.x
+        centerY = center.y
+        centerZ = center.z
+        axisUX = u.x
+        axisUY = u.y
+        axisUZ = u.z
+        axisVX = v.x
+        axisVY = v.y
+        axisVZ = v.z
+        axisWX = w.x
+        axisWY = w.y
+        axisWZ = w.z
+        halfExtentX = max(0.02, halfExtents.x)
+        halfExtentY = max(0.02, halfExtents.y)
+        halfExtentZ = max(0.02, halfExtents.z)
+    }
+
+    public var center: SIMD3<Float> { SIMD3<Float>(centerX, centerY, centerZ) }
+    public var axisU: SIMD3<Float> { SIMD3<Float>(axisUX, axisUY, axisUZ) }
+    public var axisV: SIMD3<Float> { SIMD3<Float>(axisVX, axisVY, axisVZ) }
+    public var axisW: SIMD3<Float> { SIMD3<Float>(axisWX, axisWY, axisWZ) }
+    public var halfExtents: SIMD3<Float> { SIMD3<Float>(halfExtentX, halfExtentY, halfExtentZ) }
+    public var dimensions: SIMD3<Float> { halfExtents * 2.0 }
+
+    /// Standard 8 corners: bottom (`-v`) indices `0...3`, top (`+v`) indices `4...7`.
+    public func worldCorners() -> [SIMD3<Float>] {
+        let u = axisU * halfExtentX
+        let v = axisV * halfExtentY
+        let w = axisW * halfExtentZ
+        return [
+            center - u - v - w,
+            center + u - v - w,
+            center + u - v + w,
+            center - u - v + w,
+            center - u + v - w,
+            center + u + v - w,
+            center + u + v + w,
+            center - u + v + w,
+        ]
+    }
+
+    public func topQuadCorners() -> [SIMD3<Float>] {
+        let c = worldCorners()
+        return [c[4], c[5], c[6], c[7]]
+    }
+
+    public func frontQuadCorners() -> [SIMD3<Float>] {
+        let c = worldCorners()
+        return [c[3], c[2], c[6], c[7]]
+    }
+
+    public func contains(_ point: SIMD3<Float>, padding: Float = 0) -> Bool {
+        let rel = point - center
+        return abs(simd_dot(rel, axisU)) <= halfExtentX + padding
+            && abs(simd_dot(rel, axisV)) <= halfExtentY + padding
+            && abs(simd_dot(rel, axisW)) <= halfExtentZ + padding
+    }
+
+    public func rotated(yawRad: Float, translation: SIMD3<Float>) -> OrientedBoundingBox3D {
+        let c = cos(yawRad)
+        let s = sin(yawRad)
+        func rotY(_ v: SIMD3<Float>) -> SIMD3<Float> {
+            SIMD3<Float>(c * v.x + s * v.z, v.y, -s * v.x + c * v.z)
+        }
+        return OrientedBoundingBox3D(
+            center: rotY(center) + translation,
+            axisU: rotY(axisU),
+            axisV: rotY(axisV),
+            axisW: rotY(axisW),
+            halfExtents: halfExtents
+        )
+    }
+
+    /// Exact ray–OBB slab intersection in local `(u, v, w)` coordinates.
+    public func rayIntersectionDistance(
+        rayOrigin: SIMD3<Float>,
+        rayDirection: SIMD3<Float>,
+        padding: Float = 0.08
+    ) -> Float? {
+        let dir = simd_normalize(rayDirection)
+        let rel = center - rayOrigin
+        var tMin: Float = 0.05
+        var tMax: Float = .greatestFiniteMagnitude
+
+        let axes: [(SIMD3<Float>, Float)] = [
+            (axisU, halfExtentX + padding),
+            (axisV, halfExtentY + padding),
+            (axisW, halfExtentZ + padding),
+        ]
+        for (axis, half) in axes {
+            let e = simd_dot(axis, rel)
+            let f = simd_dot(axis, dir)
+            if abs(f) > 1e-6 {
+                var t1 = (e - half) / f
+                var t2 = (e + half) / f
+                if t1 > t2 { swap(&t1, &t2) }
+                tMin = max(tMin, t1)
+                tMax = min(tMax, t2)
+                if tMin > tMax { return nil }
+            } else if -e - half > 0 || -e + half < 0 {
+                return nil
+            }
+        }
+        return tMin <= tMax ? tMin : nil
+    }
+}
+
 public struct PointGroup: Codable, Equatable, Hashable, Identifiable, Sendable {
     public let id: UUID
     public var name: String
@@ -523,6 +669,7 @@ public struct PointGroup: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var primitiveKind: SpatialPrimitiveKind
     public var pointCount: Int
     public var bounds: BoundingBox3D?
+    public var orientedBox: OrientedBoundingBox3D?
     public var planeSummary: PlanarObjectSummary?
     public var bimProfile: IFCBIMProfile?
     public var createdAt: Date
@@ -534,6 +681,7 @@ public struct PointGroup: Codable, Equatable, Hashable, Identifiable, Sendable {
         primitiveKind: SpatialPrimitiveKind = .plane,
         pointCount: Int,
         bounds: BoundingBox3D? = nil,
+        orientedBox: OrientedBoundingBox3D? = nil,
         planeSummary: PlanarObjectSummary? = nil,
         bimProfile: IFCBIMProfile? = nil,
         createdAt: Date = Date()
@@ -544,6 +692,7 @@ public struct PointGroup: Codable, Equatable, Hashable, Identifiable, Sendable {
         self.primitiveKind = primitiveKind
         self.pointCount = pointCount
         self.bounds = bounds
+        self.orientedBox = orientedBox
         self.planeSummary = planeSummary
         self.bimProfile = bimProfile
         self.createdAt = createdAt
@@ -557,6 +706,7 @@ public struct PointGroup: Codable, Equatable, Hashable, Identifiable, Sendable {
         primitiveKind = try container.decodeIfPresent(SpatialPrimitiveKind.self, forKey: .primitiveKind) ?? .plane
         pointCount = try container.decode(Int.self, forKey: .pointCount)
         bounds = try container.decodeIfPresent(BoundingBox3D.self, forKey: .bounds)
+        orientedBox = try container.decodeIfPresent(OrientedBoundingBox3D.self, forKey: .orientedBox)
         planeSummary = try container.decodeIfPresent(PlanarObjectSummary.self, forKey: .planeSummary)
         bimProfile = try container.decodeIfPresent(IFCBIMProfile.self, forKey: .bimProfile)
         createdAt = try container.decode(Date.self, forKey: .createdAt)

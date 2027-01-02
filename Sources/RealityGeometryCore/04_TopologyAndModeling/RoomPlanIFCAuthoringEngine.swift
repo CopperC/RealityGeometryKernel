@@ -144,6 +144,15 @@ public enum RoomPlanIFCAuthoringEngine {
                 semClass: semClass,
                 geometry: geometry
             )
+            let orientedBox: OrientedBoundingBox3D? = planeSummary == nil
+                ? OrientedBoundingBox3D(
+                    center: geometry.objectCenter,
+                    axisU: baseFrame.axisU,
+                    axisV: baseFrame.axisV,
+                    axisW: baseFrame.normal,
+                    halfExtents: geometry.objectDimensions * 0.5
+                )
+                : nil
 
             let gID = UUID()
             var profile = IFCBIMProfile.makeDefault(
@@ -172,6 +181,7 @@ public enum RoomPlanIFCAuthoringEngine {
                 primitiveKind: .plane,
                 pointCount: shellPts.count,
                 bounds: groupBounds,
+                orientedBox: orientedBox,
                 planeSummary: planeSummary,
                 bimProfile: profile
             ))
@@ -224,7 +234,9 @@ public enum RoomPlanIFCAuthoringEngine {
             )
         }
 
-        let planarGroups = input.groups.filter { $0.planeSummary != nil }
+        let planarGroups = input.groups.filter {
+            ($0.semanticClass == .wall || $0.semanticClass == .floor || $0.semanticClass == .ceiling) && $0.planeSummary != nil
+        }
         let sampleLiDAR = subsample(input.lidarPoints, maxCount: 3000)
         let alignment = solveGravityRigidAlignment(
             planarGroups: planarGroups,
@@ -686,13 +698,14 @@ public enum RoomPlanIFCAuthoringEngine {
         template: IFCSchemaTemplate?
     ) -> (openings: [WallOpening3D], openingAreaByWall: [UUID: Float]) {
         var openings: [WallOpening3D] = []
-        var openingSeq: [SemanticClass: Int] = [:]
+        var prefixSeq: [String: Int] = [:]
         var openingAreaByWall: [UUID: Float] = [:]
 
         for opPrior in openingPriors {
             let opClass: SemanticClass = opPrior.category.lowercased() == "window" ? .window : .door
-            let seq = (openingSeq[opClass] ?? 0) + 1
-            openingSeq[opClass] = seq
+            let prefix = opPrior.ifcMarkPrefix
+            let seq = (prefixSeq[prefix] ?? 0) + 1
+            prefixSeq[prefix] = seq
             let host = nearestHostWall(for: opPrior, walls: walls)
             let frame = orthonormalFrame(from: opPrior)
             let w = max(0.30, opPrior.dimensions.x)
@@ -710,7 +723,7 @@ public enum RoomPlanIFCAuthoringEngine {
             let headerAFF = max(sillAFF + 0.1, (center.y + hh) - floorY)
             let (leftOff, rightOff) = cornerOffsets(for: opPrior, in: host)
             let parentName = host?.name ?? "Unassigned Wall"
-            let mark = String(format: "%@-%02d", opClass == .window ? "WIN" : "D", seq)
+            let mark = String(format: "%@-%02d", prefix, seq)
             let name = "\(opPrior.ifcEntityHint) [\(opPrior.ifcPredefinedType)] - \(mark)"
 
             var opening = WallOpening3D(
@@ -727,6 +740,9 @@ public enum RoomPlanIFCAuthoringEngine {
                 corners: corners
             )
             var opProfile = IFCBIMProfile.makeForOpening(opening, sequenceIndex: seq, jobsite: jobsite)
+            opProfile.ifcEntity = opPrior.ifcEntityHint
+            opProfile.predefinedType = opPrior.ifcPredefinedType
+            opProfile.tag = mark
             if let template {
                 opProfile = template.apply(to: opProfile, semanticClass: opClass, overwriteExisting: false)
             }
@@ -916,6 +932,13 @@ public enum RoomPlanIFCAuthoringEngine {
                         best = GroupMatch(index: idx, score: score, signedPlaneOffset: signed)
                     }
                 }
+            } else if let obb = grp.orientedBox {
+                if obb.contains(point, padding: 0.06) {
+                    let score = simd_distance(point, obb.center) * 0.05 + 0.035
+                    if best == nil || score < best!.score {
+                        best = GroupMatch(index: idx, score: score, signedPlaneOffset: nil)
+                    }
+                }
             } else if let b = grp.bounds {
                 let pad: Float = 0.06
                 if point.x >= b.minX - pad, point.x <= b.maxX + pad,
@@ -948,7 +971,18 @@ public enum RoomPlanIFCAuthoringEngine {
             s.setLocalFrame(axisU: newU, axisV: newV, uRange: oldFrame.minU ... oldFrame.maxU, vRange: oldFrame.minV ... oldFrame.maxV)
             updated.planeSummary = s
         }
-        if let b = group.bounds {
+        if let obb = group.orientedBox {
+            let rotated = obb.rotated(yawRad: yawRad, translation: translation)
+            updated.orientedBox = rotated
+            let corners = rotated.worldCorners()
+            if let first = corners.first {
+                var newBox = BoundingBox3D(min: first, max: first)
+                for c in corners.dropFirst() {
+                    newBox.expand(toInclude: c)
+                }
+                updated.bounds = newBox
+            }
+        } else if let b = group.bounds {
             let corners: [SIMD3<Float>] = [
                 SIMD3(b.minX, b.minY, b.minZ), SIMD3(b.maxX, b.minY, b.minZ),
                 SIMD3(b.minX, b.maxY, b.minZ), SIMD3(b.maxX, b.maxY, b.minZ),
