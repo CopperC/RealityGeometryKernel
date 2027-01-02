@@ -90,4 +90,80 @@ final class ScanBundleStorageTests: XCTestCase {
         XCTAssertEqual(tightened.minV ?? 0, -1.0, accuracy: 0.001)
         XCTAssertEqual(tightened.maxV ?? 0, 1.0, accuracy: 0.001)
     }
+
+    func testScanUploadPackageDetectsHEICMetricKeyframes() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("HEICPackageTest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+        let heicFilename = "keyframe_metric01.heic"
+        let fakeHEICBytes = Data([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63])
+        try fakeHEICBytes.write(to: root.appendingPathComponent(heicFilename))
+
+        let kf = PosedKeyframe(
+            filename: heicFilename,
+            imageWidth: 64,
+            imageHeight: 64,
+            cameraPosition: .zero,
+            cameraForward: SIMD3(0, 0, -1),
+            cameraUp: SIMD3(0, 1, 0),
+            transformColumns: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+            intrinsicsColumns: [50, 0, 0, 0, 50, 0, 32, 32, 1],
+            isHighResHardwarePhoto: true
+        )
+        let pts = [PointVertex(x: 0, y: 0, z: 0, r: 220, g: 220, b: 220, confidence: 2)]
+        let meta = ScanMetadata(name: "HEIC Keyframe Test", voxelSizeMeters: 0.02, rawPointCount: 1, bounds: BoundingBox3D.compute(from: pts))
+        let pkg = try ScanUploadPackage.build(
+            input: ScanUploadPackage.PackageInput(
+                scanMetadata: meta,
+                points: pts,
+                keyframes: [kf],
+                keyframeDirectoryURL: root,
+                formats: [.plyBinary],
+                stagingRoot: root.appendingPathComponent("staging", isDirectory: true)
+            )
+        )
+        let kfArtifact = try XCTUnwrap(pkg.manifest.artifacts.first { $0.filename == heicFilename })
+        XCTAssertEqual(kfArtifact.format, "keyframe_heic")
+        XCTAssertEqual(kfArtifact.mimeType, "image/heic")
+        XCTAssertEqual(kfArtifact.sha256Hex.count, 64)
+    }
+
+    func testRoomPlanIFCAuthoringEngineBuildsSyncedIFCShellAndOpenings() throws {
+        let wallTransform: [Float] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1.35, -2.0, 1]
+        let floorTransform: [Float] = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1]
+        let doorTransform: [Float] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -0.8, 1.05, -2.0, 1]
+        let priors: [RoomPlanPriorObject] = [
+            RoomPlanPriorObject(category: "wall", center: SIMD3(0, 1.35, -2.0), dimensions: SIMD3(4.0, 2.7, 0.15), transformColumns: wallTransform),
+            RoomPlanPriorObject(category: "floor", center: SIMD3(0, 0, 0), dimensions: SIMD3(4.0, 4.0, 0.15), transformColumns: floorTransform),
+            RoomPlanPriorObject(category: "door", isOpen: false, center: SIMD3(-0.8, 1.05, -2.0), dimensions: SIMD3(0.9, 2.1, 0.15), transformColumns: doorTransform),
+            RoomPlanPriorObject(category: "storage", center: SIMD3(1.2, 0.45, -1.6), dimensions: SIMD3(1.2, 0.9, 0.6)),
+        ]
+
+        let shell = RoomPlanIFCAuthoringEngine.buildIFCShell(from: priors, spacingMeters: 0.20)
+        XCTAssertFalse(shell.points.isEmpty)
+        XCTAssertEqual(shell.points.count, shell.labels.count)
+        XCTAssertEqual(shell.points.count, shell.groupIndices.count)
+        XCTAssertEqual(shell.groups.count, 3) // wall + floor + storage
+        XCTAssertEqual(shell.openings.count, 1)
+
+        let wall = try XCTUnwrap(shell.groups.first { $0.semanticClass == .wall })
+        XCTAssertEqual(shell.openings[0].parentWallGroupID, wall.id)
+        XCTAssertLessThan(
+            wall.bimProfile?.wallQuantities?.netSideAreaSqM ?? 999,
+            wall.bimProfile?.wallQuantities?.grossSideAreaSqM ?? 0
+        )
+        let ifcData = IFC4Exporter.encode(
+            context: BIMExportContext(
+                metadata: ScanMetadata(name: "RoomPlan Shell", voxelSizeMeters: 0.05, rawPointCount: shell.points.count, bounds: BoundingBox3D.compute(from: shell.points)),
+                groups: shell.groups,
+                openings: shell.openings
+            )
+        )
+        let ifc = try XCTUnwrap(String(data: ifcData, encoding: .utf8))
+        XCTAssertTrue(ifc.contains("IFCWALL"))
+        XCTAssertTrue(ifc.contains("IFCDOOR"))
+        XCTAssertTrue(ifc.contains("IFCFURNITURE"))
+    }
 }

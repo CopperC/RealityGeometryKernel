@@ -220,12 +220,14 @@ public struct ScanUploadPackage: Sendable {
                 try FileManager.default.copyItem(at: srcURL, to: dstURL)
                 let data = try Data(contentsOf: dstURL)
                 let sha = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+                let ext = (kf.filename as NSString).pathExtension.lowercased()
+                let isHEIC = ext == "heic" || ext == "heif"
                 artifactURLs.append(dstURL)
                 artifactManifests.append(
                     UploadArtifactManifest(
-                        rawFormat: "keyframe_jpeg",
+                        rawFormat: isHEIC ? "keyframe_heic" : "keyframe_jpeg",
                         filename: kf.filename,
-                        mimeType: "image/jpeg",
+                        mimeType: isHEIC ? "image/heic" : "image/jpeg",
                         byteCount: data.count,
                         sha256Hex: sha
                     )

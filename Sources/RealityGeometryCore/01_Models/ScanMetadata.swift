@@ -121,6 +121,17 @@ public struct CaptureQualitySummary: Codable, Equatable, Hashable, Sendable {
     public var huberBackfaceRejectedCount: Int?
     public var submapStitchBeforeRMSmm: Float?
     public var submapStitchAfterRMSmm: Float?
+    public var hasLiDARDetailPass: Bool?
+
+    public var isEnvelopePlusMEP: Bool {
+        (capturedRoomPlanObjectCount ?? 0) > 0 && hasLiDARDetailPass == true
+    }
+
+    public var isRoomPlanEnvelopeOnly: Bool {
+        (capturedRoomPlanObjectCount ?? 0) > 0 &&
+            hasLiDARDetailPass != true &&
+            captureProfileName == "RoomPlan Pass"
+    }
 
     public init(
         lightingQuality: CaptureLightingQuality = .optimal,
@@ -145,7 +156,8 @@ public struct CaptureQualitySummary: Codable, Equatable, Hashable, Sendable {
         rimMaskedPixelsCount: Int? = nil,
         huberBackfaceRejectedCount: Int? = nil,
         submapStitchBeforeRMSmm: Float? = nil,
-        submapStitchAfterRMSmm: Float? = nil
+        submapStitchAfterRMSmm: Float? = nil,
+        hasLiDARDetailPass: Bool? = nil
     ) {
         self.lightingQuality = lightingQuality
         self.isTexturedMeshEligible = isTexturedMeshEligible ?? (lightingQuality == .optimal)
@@ -170,6 +182,7 @@ public struct CaptureQualitySummary: Codable, Equatable, Hashable, Sendable {
         self.huberBackfaceRejectedCount = huberBackfaceRejectedCount
         self.submapStitchBeforeRMSmm = submapStitchBeforeRMSmm
         self.submapStitchAfterRMSmm = submapStitchAfterRMSmm
+        self.hasLiDARDetailPass = hasLiDARDetailPass
     }
 }
 

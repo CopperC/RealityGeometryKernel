@@ -4,6 +4,9 @@ import ImageIO
 import RealityGeometryCore
 import simd
 import UniformTypeIdentifiers
+#if canImport(Metal)
+    import Metal
+#endif
 
 public struct TextureBakeResult: Sendable {
     public let mesh: ReconstructedMesh
@@ -164,6 +167,17 @@ public enum MeshTextureBaker {
             outClasses.append(cls)
         }
 
+        #if canImport(Metal)
+            if totalTris >= 16, let gpuAtlas = bakeAtlasOnGPU(
+                layout: (atlasSize: finalAtlas, tilePx: tilePx, gridCols: gridCols),
+                mesh: mesh,
+                totalTris: totalTris,
+                keyframes: decoded
+            ) {
+                atlas = gpuAtlas
+            }
+        #endif
+
         guard let jpegData = encodeJPEG(pixels: atlas, width: finalAtlas, height: finalAtlas) else {
             return nil
         }
@@ -290,4 +304,218 @@ public enum MeshTextureBaker {
         guard CGImageDestinationFinalize(dest) else { return nil }
         return out as Data
     }
+
+    #if canImport(Metal)
+        private struct GPUTriRecord {
+            var p0: SIMD4<Float>
+            var p1: SIMD4<Float>
+            var p2: SIMD4<Float>
+            var c0: SIMD4<Float>
+            var c1: SIMD4<Float>
+            var c2: SIMD4<Float>
+            var kfIndex: Int32
+            var pad0: Int32 = 0
+            var pad1: Int32 = 0
+            var pad2: Int32 = 0
+        }
+
+        private struct GPUKeyframeRecord {
+            var worldToCV: simd_float4x4
+            var intrinsics: SIMD4<Float> // fx, fy, cx, cy
+            var dims: SIMD2<UInt32>
+            var pad0: UInt32 = 0
+            var pad1: UInt32 = 0
+        }
+
+        private struct GPUBakeUniforms {
+            var atlasSize: UInt32
+            var tilePx: UInt32
+            var gridCols: UInt32
+            var triCount: UInt32
+            var keyframeCount: UInt32
+        }
+
+        private static let gpuBakerMSL = """
+        #include <metal_stdlib>
+        using namespace metal;
+        struct TriRecord {
+            float4 p0; float4 p1; float4 p2;
+            float4 c0; float4 c1; float4 c2;
+            int kfIndex; int pad0; int pad1; int pad2;
+        };
+        struct KFRecord {
+            float4x4 worldToCV;
+            float4 intrinsics;
+            uint2 dims;
+            uint pad0; uint pad1;
+        };
+        struct BakeUniforms {
+            uint atlasSize; uint tilePx; uint gridCols; uint triCount; uint keyframeCount;
+        };
+        kernel void bakeTriangleTileAtlas(
+            constant BakeUniforms &u [[buffer(0)]],
+            const device TriRecord *tris [[buffer(1)]],
+            const device KFRecord *kfs [[buffer(2)]],
+            device uchar4 *outAtlas [[buffer(3)]],
+            texture2d_array<float, access::sample> kfArray [[texture(0)]],
+            uint2 gid [[thread_position_in_grid]])
+        {
+            if (gid.x >= u.atlasSize || gid.y >= u.atlasSize) return;
+            uint gx = gid.x / u.tilePx;
+            uint gy = gid.y / u.tilePx;
+            uint cellIdx = gy * u.gridCols + gx;
+            uint px = gid.x - gx * u.tilePx;
+            uint py = gid.y - gy * u.tilePx;
+            float span = max(1.0, float(u.tilePx - 1));
+            float s = float(px) / span;
+            float r = float(py) / span;
+            bool upperHalf = (s + r) > 1.0;
+            uint triIdx = cellIdx * 2u + (upperHalf ? 1u : 0u);
+            if (triIdx >= u.triCount) {
+                outAtlas[gid.y * u.atlasSize + gid.x] = uchar4(48, 48, 48, 255);
+                return;
+            }
+            TriRecord tri = tris[triIdx];
+            float w1 = upperHalf ? max(0.0, 1.0 - s) : max(0.0, s);
+            float w2 = upperHalf ? max(0.0, 1.0 - r) : max(0.0, r);
+            float w0 = max(0.0, 1.0 - w1 - w2);
+            float3 wp = tri.p0.xyz * w0 + tri.p1.xyz * w1 + tri.p2.xyz * w2;
+            float3 col = tri.c0.xyz * w0 + tri.c1.xyz * w1 + tri.c2.xyz * w2;
+            if (tri.kfIndex >= 0 && uint(tri.kfIndex) < u.keyframeCount) {
+                KFRecord kf = kfs[tri.kfIndex];
+                float4 p = kf.worldToCV * float4(wp, 1.0);
+                if (p.z > 0.15) {
+                    float uCoord = (kf.intrinsics.x * p.x / p.z + kf.intrinsics.z) / max(1.0, float(kf.dims.x));
+                    float vCoord = (kf.intrinsics.y * p.y / p.z + kf.intrinsics.w) / max(1.0, float(kf.dims.y));
+                    if (uCoord >= 0.0 && uCoord <= 1.0 && vCoord >= 0.0 && vCoord <= 1.0) {
+                        constexpr sampler smp(filter::linear, address::clamp_to_edge);
+                        col = kfArray.sample(smp, float2(uCoord, vCoord), uint(tri.kfIndex)).rgb * 255.0;
+                    }
+                }
+            }
+            outAtlas[gid.y * u.atlasSize + gid.x] = uchar4(
+                uchar(clamp(int(rint(col.r)), 0, 255)),
+                uchar(clamp(int(rint(col.g)), 0, 255)),
+                uchar(clamp(int(rint(col.b)), 0, 255)),
+                255
+            );
+        }
+        """
+
+        private static func bakeAtlasOnGPU(
+            layout: (atlasSize: Int, tilePx: Int, gridCols: Int),
+            mesh: ReconstructedMesh,
+            totalTris: Int,
+            keyframes: [DecodedKeyframe]
+        ) -> [UInt8]? {
+            let atlasSize = layout.atlasSize
+            let tilePx = layout.tilePx
+            let gridCols = layout.gridCols
+            guard let device = MTLCreateSystemDefaultDevice(),
+                  let queue = device.makeCommandQueue(),
+                  let lib = try? device.makeLibrary(source: gpuBakerMSL, options: nil),
+                  let fn = lib.makeFunction(name: "bakeTriangleTileAtlas"),
+                  let pipeline = try? device.makeComputePipelineState(function: fn) else {
+                return nil
+            }
+            let maxKF = max(1, min(keyframes.count, 12))
+            let texW = keyframes.map(\.width).max() ?? 1
+            let texH = keyframes.map(\.height).max() ?? 1
+            let arrDesc = MTLTextureDescriptor()
+            arrDesc.textureType = .type2DArray
+            arrDesc.pixelFormat = .rgba8Unorm
+            arrDesc.width = texW
+            arrDesc.height = texH
+            arrDesc.arrayLength = maxKF
+            arrDesc.usage = .shaderRead
+            arrDesc.storageMode = .shared
+            guard let kfArrayTex = device.makeTexture(descriptor: arrDesc) else { return nil }
+
+            var gpuKFs: [GPUKeyframeRecord] = []
+            for (slice, kf) in keyframes.prefix(maxKF).enumerated() {
+                kf.pixels.withUnsafeBytes { raw in
+                    if let base = raw.baseAddress {
+                        kfArrayTex.replace(
+                            region: MTLRegionMake2D(0, 0, kf.width, kf.height),
+                            mipmapLevel: 0,
+                            slice: slice,
+                            withBytes: base,
+                            bytesPerRow: kf.width * 4,
+                            bytesPerImage: kf.width * kf.height * 4
+                        )
+                    }
+                }
+                gpuKFs.append(GPUKeyframeRecord(
+                    worldToCV: kf.worldToCV,
+                    intrinsics: SIMD4(kf.fx, kf.fy, kf.cx, kf.cy),
+                    dims: SIMD2(UInt32(texW), UInt32(texH))
+                ))
+            }
+
+            var triRecords: [GPUTriRecord] = []
+            triRecords.reserveCapacity(totalTris)
+            for t in 0 ..< totalTris {
+                let base = t * 3
+                let v0 = mesh.vertices[Int(mesh.indices[base])]
+                let v1 = mesh.vertices[Int(mesh.indices[base + 1])]
+                let v2 = mesh.vertices[Int(mesh.indices[base + 2])]
+                let center = (v0.position + v1.position + v2.position) / 3.0
+                let cr = simd_cross(v1.position - v0.position, v2.position - v0.position)
+                let nl = simd_length(cr)
+                let nrm = nl > 1e-6 ? cr / nl : SIMD3<Float>(0, 1, 0)
+                let kfIdx = keyframes.prefix(maxKF).enumerated().compactMap { idx, kf -> (Int, Float)? in
+                    let toCam = kf.cameraPos - center
+                    let d = simd_length(toCam)
+                    guard d > 0.25, d < 9.0 else { return nil }
+                    let facing = abs(simd_dot(nrm, toCam / d))
+                    guard facing > 0.18,
+                          kf.projectsInside(worldPoint: v0.position),
+                          kf.projectsInside(worldPoint: v1.position),
+                          kf.projectsInside(worldPoint: v2.position) else { return nil }
+                    return (idx, facing / max(0.5, d))
+                }.max(by: { $0.1 < $1.1 })?.0 ?? -1
+                triRecords.append(GPUTriRecord(
+                    p0: SIMD4(v0.position, 1), p1: SIMD4(v1.position, 1), p2: SIMD4(v2.position, 1),
+                    c0: SIMD4(Float(v0.r), Float(v0.g), Float(v0.b), 255),
+                    c1: SIMD4(Float(v1.r), Float(v1.g), Float(v1.b), 255),
+                    c2: SIMD4(Float(v2.r), Float(v2.g), Float(v2.b), 255),
+                    kfIndex: Int32(kfIdx)
+                ))
+            }
+
+            let outByteCount = atlasSize * atlasSize * 4
+            guard let triBuf = triRecords.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
+                  let kfBuf = gpuKFs.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
+                  let outBuf = device.makeBuffer(length: outByteCount, options: .storageModeShared),
+                  let cmd = queue.makeCommandBuffer(),
+                  let enc = cmd.makeComputeCommandEncoder() else {
+                return nil
+            }
+            var uniforms = GPUBakeUniforms(
+                atlasSize: UInt32(atlasSize),
+                tilePx: UInt32(tilePx),
+                gridCols: UInt32(gridCols),
+                triCount: UInt32(totalTris),
+                keyframeCount: UInt32(gpuKFs.count)
+            )
+            enc.setComputePipelineState(pipeline)
+            enc.setBytes(&uniforms, length: MemoryLayout<GPUBakeUniforms>.stride, index: 0)
+            enc.setBuffer(triBuf, offset: 0, index: 1)
+            enc.setBuffer(kfBuf, offset: 0, index: 2)
+            enc.setBuffer(outBuf, offset: 0, index: 3)
+            enc.setTexture(kfArrayTex, index: 0)
+            let tg = MTLSize(width: 16, height: 16, depth: 1)
+            let grid = MTLSize(width: (atlasSize + 15) / 16, height: (atlasSize + 15) / 16, depth: 1)
+            enc.dispatchThreadgroups(grid, threadsPerThreadgroup: tg)
+            enc.endEncoding()
+            cmd.commit()
+            cmd.waitUntilCompleted()
+
+            var result = [UInt8](repeating: 0, count: outByteCount)
+            result.withUnsafeMutableBytes { dst in
+                dst.copyMemory(from: UnsafeRawBufferPointer(start: outBuf.contents(), count: outByteCount))
+            }
+            return result
+        }
+    #endif
 }

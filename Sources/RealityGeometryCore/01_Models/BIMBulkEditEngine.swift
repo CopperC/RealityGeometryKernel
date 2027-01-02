@@ -47,6 +47,7 @@ public struct BIMBulkPatch: Equatable, Sendable {
     // Common
     public var infillStatus: BulkFieldEdit<APSInfillStatus> = .unchanged
     public var authoringIntent: BulkFieldEdit<APSAuthoringIntent> = .unchanged
+    public var predefinedType: BulkFieldEdit<String> = .unchanged
     public var objectType: BulkFieldEdit<String> = .unchanged
     public var spatialContainerBuilding: BulkFieldEdit<String> = .unchanged
     public var spatialContainerStorey: BulkFieldEdit<String> = .unchanged
@@ -92,7 +93,7 @@ public struct BIMBulkPatch: Equatable, Sendable {
     public init() {}
 
     public var hasAnyChanges: Bool {
-        infillStatus.isEdited || authoringIntent.isEdited || objectType.isEdited
+        infillStatus.isEdited || authoringIntent.isEdited || predefinedType.isEdited || objectType.isEdited
             || spatialContainerBuilding.isEdited || spatialContainerStorey.isEdited
             || spatialContainerZone.isEdited || automationNotes.isEdited
             || addCustomMissingNote != nil || addSharedParameter != nil
@@ -147,6 +148,9 @@ public enum BIMBulkEditEngine {
         }
         if case let .set(v) = patch.authoringIntent {
             result.apsReadiness.authoringIntent = v
+        }
+        if case let .set(v) = patch.predefinedType {
+            result.predefinedType = v
         }
         if case let .set(v) = patch.objectType {
             result.objectType = v

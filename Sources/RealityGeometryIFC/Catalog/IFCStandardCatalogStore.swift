@@ -35,11 +35,21 @@ public struct IFCStandardPropertyRecord: Identifiable, Equatable, Hashable, Send
     public let psetName: String
     public let propName: String
     public let description: String
+    public let dataType: BIMParameterDataType
+    public let allowedValues: [String]
 
-    public init(psetName: String, propName: String, description: String) {
+    public init(
+        psetName: String,
+        propName: String,
+        description: String,
+        dataType: BIMParameterDataType = .text,
+        allowedValues: [String] = []
+    ) {
         self.psetName = psetName
         self.propName = propName
         self.description = description
+        self.dataType = dataType
+        self.allowedValues = allowedValues
     }
 }
 
@@ -246,24 +256,59 @@ public final class IFCStandardCatalogStore: @unchecked Sendable {
 
     public func properties(schema: IFCSchemaTarget, psetName: String) -> [IFCStandardPropertyRecord] {
         let schemaKey = schema == .ifc4x3 ? "IFC4X3_ADD2" : "IFC4"
-        let sql = "SELECT pset_name, prop_name, description FROM properties WHERE schema = ? AND pset_name = ? ORDER BY prop_name"
+        let sql = "SELECT pset_name, prop_name, description, data_type, allowed_values FROM properties WHERE schema = ? AND pset_name = ? ORDER BY prop_name"
+        let fallbackSQL = "SELECT pset_name, prop_name, description FROM properties WHERE schema = ? AND pset_name = ? ORDER BY prop_name"
         return lock.withLock { () -> [IFCStandardPropertyRecord] in
             guard let db else { return [] }
             var stmt: OpaquePointer?
-            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else { return [] }
+            let hasRichColumns: Bool
+            if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+                hasRichColumns = true
+            } else if sqlite3_prepare_v2(db, fallbackSQL, -1, &stmt, nil) == SQLITE_OK {
+                hasRichColumns = false
+            } else {
+                return []
+            }
+            guard let stmt else { return [] }
             defer { sqlite3_finalize(stmt) }
             bindText(stmt, index: 1, value: schemaKey)
             bindText(stmt, index: 2, value: psetName)
             var out: [IFCStandardPropertyRecord] = []
             while sqlite3_step(stmt) == SQLITE_ROW {
+                let dtRaw = hasRichColumns ? columnText(stmt, 3) : "text"
+                let allowedRaw = hasRichColumns ? columnText(stmt, 4) : "[]"
                 out.append(IFCStandardPropertyRecord(
                     psetName: columnText(stmt, 0),
                     propName: columnText(stmt, 1),
-                    description: columnText(stmt, 2)
+                    description: columnText(stmt, 2),
+                    dataType: Self.decodeDataType(dtRaw),
+                    allowedValues: Self.decodeAllowedValues(allowedRaw)
                 ))
             }
             return out
         }
+    }
+
+    public func property(schema: IFCSchemaTarget, psetName: String, propName: String) -> IFCStandardPropertyRecord? {
+        properties(schema: schema, psetName: psetName).first { $0.propName == propName }
+    }
+
+    private static func decodeDataType(_ raw: String) -> BIMParameterDataType {
+        switch raw.lowercased() {
+        case "boolean": .boolean
+        case "length": .length
+        case "integer": .integer
+        case "number": .number
+        default: .text
+        }
+    }
+
+    private static func decodeAllowedValues(_ json: String) -> [String] {
+        guard let data = json.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([String].self, from: data) else {
+            return []
+        }
+        return decoded
     }
 
     public func entityCount(schema: IFCSchemaTarget) -> Int {

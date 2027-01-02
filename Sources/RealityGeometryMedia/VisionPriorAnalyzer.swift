@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreML
 import Foundation
 import ImageIO
 import RealityGeometryCore
@@ -18,7 +19,15 @@ public enum VisionPriorAnalyzer {
                 let kf = pair.keyframe
                 guard kf.transformColumns.count == 16, kf.intrinsicsColumns.count == 9,
                       let src = CGImageSourceCreateWithData(pair.jpegData as CFData, nil),
-                      let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+                      let cg = CGImageSourceCreateThumbnailAtIndex(
+                          src,
+                          0,
+                          [
+                              kCGImageSourceCreateThumbnailFromImageAlways: true,
+                              kCGImageSourceThumbnailMaxPixelSize: 1024,
+                              kCGImageSourceCreateThumbnailWithTransform: false,
+                          ] as CFDictionary
+                      ) else {
                     return nil
                 }
                 let t = kf.transformColumns
@@ -94,6 +103,8 @@ public enum VisionPriorAnalyzer {
             let ocrReq = VNRecognizeTextRequest()
             ocrReq.recognitionLevel = .fast
             ocrReq.usesLanguageCorrection = false
+            preferNeuralEngine(for: featureReq)
+            preferNeuralEngine(for: classifyReq)
 
             let handler = VNImageRequestHandler(cgImage: chosen.crop, options: [:])
             try? handler.perform([featureReq, classifyReq, ocrReq])
@@ -155,5 +166,19 @@ public enum VisionPriorAnalyzer {
         }
 
         return signatures
+    }
+
+    private static func preferNeuralEngine(for request: VNRequest) {
+        #if compiler(>=5.9)
+            if #available(iOS 17.0, macOS 14.0, *) {
+                let devices = MLComputeDevice.allComputeDevices
+                if let ane = devices.first(where: {
+                    if case .neuralEngine = $0 { return true }
+                    return false
+                }) {
+                    request.setComputeDevice(ane, for: .main)
+                }
+            }
+        #endif
     }
 }

@@ -247,6 +247,14 @@ private final class IFC4Builder {
             entityID = w.add("IFCELEMENTASSEMBLY(\(gid),#\(ownerHistoryID),\(name),$,\(objType),#\(placementID),\(STEPFileWriter.ref(shapeID)),\(tag),$,.NOTDEFINED.)")
         case "IFCMECHANICALFASTENER":
             entityID = w.add("IFCMECHANICALFASTENER(\(gid),#\(ownerHistoryID),\(name),$,\(objType),#\(placementID),\(STEPFileWriter.ref(shapeID)),\(tag),$,$,.NOTDEFINED.)")
+        case "IFCFURNITURE":
+            entityID = w.add("IFCFURNITURE(\(gid),#\(ownerHistoryID),\(name),$,\(objType),#\(placementID),\(STEPFileWriter.ref(shapeID)),\(tag),.\(predef).)")
+        case "IFCSANITARYTERMINAL":
+            entityID = w.add("IFCSANITARYTERMINAL(\(gid),#\(ownerHistoryID),\(name),$,\(objType),#\(placementID),\(STEPFileWriter.ref(shapeID)),\(tag),.\(predef).)")
+        case "IFCELECTRICAPPLIANCE":
+            entityID = w.add("IFCELECTRICAPPLIANCE(\(gid),#\(ownerHistoryID),\(name),$,\(objType),#\(placementID),\(STEPFileWriter.ref(shapeID)),\(tag),.\(predef).)")
+        case "IFCSTAIRFLIGHT":
+            entityID = w.add("IFCSTAIRFLIGHT(\(gid),#\(ownerHistoryID),\(name),$,\(objType),#\(placementID),\(STEPFileWriter.ref(shapeID)),\(tag),$,$,$,$,.\(predef).)")
         case "IFCFURNISHINGELEMENT":
             entityID = w.add("IFCFURNISHINGELEMENT(\(gid),#\(ownerHistoryID),\(name),$,\(objType),#\(placementID),\(STEPFileWriter.ref(shapeID)),\(tag))")
         case "IFCMEMBER":
