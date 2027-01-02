@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/BIMBulkEditEngine.swift": {
-    "mtime": 1798701028.171563,
-    "seen": 1798783512.657352,
-    "ast_hash": "1dc303c775ad4ec91458ec44e00d91ae",
+    "mtime": 1798867481.8308723,
+    "seen": 1798867759.402855,
+    "ast_hash": "f6816cf8561dda32ed0d1cbe1dac7a52",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/BIMFilterEngine.swift": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/ScanMetadata.swift": {
-    "mtime": 1798746158.7707515,
-    "seen": 1798783512.657363,
-    "ast_hash": "f46b7029b337744f5fa7678a2400e8b8",
+    "mtime": 1798865257.5243883,
+    "seen": 1798867759.4028668,
+    "ast_hash": "b150a742482365678b34c8ae940c854d",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/SceneMeshModel.swift": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Exporters/IFC4Exporter.swift": {
-    "mtime": 1798749818.0150225,
-    "seen": 1798783512.657377,
-    "ast_hash": "24ac28433114f3ae04b4b82e40ec5e32",
+    "mtime": 1798865414.6090584,
+    "seen": 1798867759.402892,
+    "ast_hash": "9d0d81924bf580c949f4a794257847e9",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Exporters/LASExporter.swift": {
@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryMedia/MeshTextureBaker.swift": {
-    "mtime": 1798701128.6681917,
-    "seen": 1798783512.657384,
-    "ast_hash": "b56e808a0ca1f141ac7fcdb5473eedbf",
+    "mtime": 1798864118.613345,
+    "seen": 1798867759.4029,
+    "ast_hash": "49c66c2a5d4fe7a0fd9826531b166dad",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryMedia/MetricOrthophotoEngine.swift": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryMedia/VisionPriorAnalyzer.swift": {
-    "mtime": 1798746640.7231734,
-    "seen": 1798783512.657386,
-    "ast_hash": "394269a4e145ff27f87d19f3384a72c5",
+    "mtime": 1798864059.9430501,
+    "seen": 1798867759.4029021,
+    "ast_hash": "f14ca6c6168986e722db03dca3ef9112",
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/FieldScanPressureTests.swift": {
@@ -390,21 +390,21 @@
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/ScanBundleStorageTests.swift": {
-    "mtime": 1798789700.652696,
-    "seen": 1798789903.3737211,
-    "ast_hash": "cca6bf83951c66961dcbbbead2157a16",
+    "mtime": 1798865373.6694653,
+    "seen": 1798867759.402914,
+    "ast_hash": "70072259ddb12b4cb3aec67d24a0ec7b",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Catalog/IFCStandardCatalogStore.swift": {
-    "mtime": 1798786656.2479148,
-    "seen": 1798787634.333686,
-    "ast_hash": "729e95beb48b0c2f93996784ae9c2929",
+    "mtime": 1798867481.814731,
+    "seen": 1798867759.402889,
+    "ast_hash": "19b9289b910e27abfcf7390b99581632",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Deliverables/ScanUploadPackage.swift": {
-    "mtime": 1798789602.8771286,
-    "seen": 1798789903.3736992,
-    "ast_hash": "caeae61a3fb620fa387294d4c23c2f03",
+    "mtime": 1798864036.4622915,
+    "seen": 1798867759.40289,
+    "ast_hash": "621b71a1aae7db5db1ea57430bcb0dd6",
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/BIMBulkEditAndReadinessTests.swift": {
@@ -477,6 +477,24 @@
     "mtime": 1798786656.4292235,
     "seen": 1798787634.3337128,
     "ast_hash": "99a9f48dd6118eff0302edd9067d97c1",
+    "semantic_hash": ""
+  },
+  "Sources/RealityGeometryCore/04_TopologyAndModeling/RoomPlanIFCAuthoringEngine.swift": {
+    "mtime": 1798865320.9708352,
+    "seen": 1798867759.4028769,
+    "ast_hash": "0d7f93c7b92d9d1118aa4aedc513cb78",
+    "semantic_hash": ""
+  },
+  "Sources/RealityGeometryIFC/Catalog/IFCStandardValueRegistry.swift": {
+    "mtime": 1798867481.853167,
+    "seen": 1798867759.402889,
+    "ast_hash": "a5df9bb08d681076baf9c29b968c1458",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/IFCStandardValueRegistryTests.swift": {
+    "mtime": 1798867497.5810225,
+    "seen": 1798867759.402905,
+    "ast_hash": "0630d76571f94bae49687073cf411d80",
     "semantic_hash": ""
   }
 }
