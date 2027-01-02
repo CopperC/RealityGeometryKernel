@@ -1,4 +1,5 @@
 @testable import RealityGeometryCore
+@testable import RealityGeometryIFC
 import simd
 import XCTest
 
@@ -206,5 +207,117 @@ final class RoomPlanIFCAuthoringTests: XCTestCase {
         XCTAssertEqual(rebound.appliedYawDegrees, 35.0, accuracy: 3.0)
         XCTAssertEqual(rebound.appliedTranslationMeters.y, -0.12, accuracy: 0.08)
         XCTAssertGreaterThan(Double(rebound.boundLiDARPointCount) / Double(lidarPoints.count), 0.70)
+    }
+
+    func testHostedOpeningProjectsFlushOntoHostWallAndFollowsPhaseESnap() {
+        let tiltRad: Float = 2.0 * .pi / 180.0
+        let rawNormal = simd_normalize(SIMD3<Float>(0, sin(tiltRad), cos(tiltRad)))
+        var rawSummary = PlanarObjectSummary(
+            origin: SIMD3<Float>(0, 1.35, -1.5),
+            normal: rawNormal,
+            widthMeters: 4.0,
+            heightMeters: 2.7,
+            depthThicknessMeters: 0.12
+        )
+        let rawAxisU = SIMD3<Float>(1, 0, 0)
+        let rawAxisV = simd_normalize(simd_cross(rawNormal, rawAxisU))
+        rawSummary.setLocalFrame(axisU: rawAxisU, axisV: rawAxisV, uRange: -2.0 ... 2.0, vRange: -1.35 ... 1.35)
+        let wall = PointGroup(
+            name: "IfcWall [STANDARD] - W-01",
+            semanticClass: .wall,
+            pointCount: 200,
+            bounds: BoundingBox3D(min: SIMD3(-2.0, 0, -1.6), max: SIMD3(2.0, 2.7, -1.4)),
+            planeSummary: rawSummary
+        )
+
+        // Opening shifted 7 cm off the host wall plane
+        let offCorners: [SIMD3<Float>] = [
+            SIMD3(-0.45, 0.0, -1.43),
+            SIMD3(0.45, 0.0, -1.43),
+            SIMD3(0.45, 2.1, -1.43),
+            SIMD3(-0.45, 2.1, -1.43),
+        ]
+        let offOpening = WallOpening3D(
+            name: "IfcDoor [DOOR] - DR-01",
+            parentWallName: wall.name,
+            parentWallGroupID: wall.id,
+            openingClass: .door,
+            widthMeters: 0.9,
+            heightMeters: 2.1,
+            sillHeightAFFMeters: 0.0,
+            headerHeightAFFMeters: 2.1,
+            distanceFromLeftCornerMeters: 1.55,
+            distanceFromRightCornerMeters: 1.55,
+            corners: offCorners
+        )
+
+        let projected = offOpening.projected(onto: wall, floorElevationY: 0.0)
+        for corner in projected.corners {
+            let perp = abs(simd_dot(corner - rawSummary.origin, rawNormal))
+            XCTAssertLessThan(perp, 0.001, "Projected opening corner must sit flush (< 1mm) on host wall")
+        }
+
+        // Phase E snap plumbs the wall to pure vertical and carries the opening flush with it
+        var snappedSummary = rawSummary
+        snappedSummary.normalX = 0
+        snappedSummary.normalY = 0
+        snappedSummary.normalZ = 1
+        snappedSummary.setLocalFrame(axisU: SIMD3(1, 0, 0), axisV: SIMD3(0, 1, 0), uRange: -2.0 ... 2.0, vRange: -1.35 ... 1.35)
+        let proposal = IFCConstraintProposal(
+            groupID: wall.id,
+            groupName: wall.name,
+            kind: .plumb,
+            summary: "Plumbed wall",
+            measuredDeltaDegrees: 2.0,
+            asIsRMSMeters: 0.01,
+            regularizedRMSMeters: 0.01,
+            status: .verifiedRegularized,
+            proposedSummary: snappedSummary
+        )
+        let report = IFCRegularizationReport(
+            dominantAzimuthDegrees: 0,
+            floorDatumY: 0,
+            ceilingDatumY: 2.7,
+            proposals: [proposal],
+            relationships: [],
+            elapsedSeconds: 0.01
+        )
+        let updatedGroups = report.applyAccepted(to: [wall])
+        let updatedOpenings = report.reprojectHostedOpenings([projected], against: updatedGroups, floorElevationY: 0.0)
+        guard let snappedWall = updatedGroups.first,
+              let snappedPlane = snappedWall.planeSummary,
+              let snappedOp = updatedOpenings.first else {
+            return XCTFail("Expected snapped wall and opening")
+        }
+        for corner in snappedOp.corners {
+            let perp = abs(simd_dot(corner - snappedPlane.origin, snappedPlane.normal))
+            XCTAssertLessThan(perp, 0.001, "Opening must stay flush (< 1mm) after Phase E wall snap")
+        }
+    }
+
+    func testBareIfcOpeningElementExportsSingleVoidWithoutNestedFiller() throws {
+        let wallPrior = RoomPlanPriorObject(
+            category: "wall",
+            center: SIMD3(0, 1.35, -1.5),
+            dimensions: SIMD3(4.0, 2.7, 0.12)
+        )
+        let openingPrior = RoomPlanPriorObject(
+            category: "opening",
+            center: SIMD3(0, 1.1, -1.5),
+            dimensions: SIMD3(1.0, 2.1, 0.15)
+        )
+        let shell = RoomPlanIFCAuthoringEngine.buildIFCShell(from: [wallPrior, openingPrior], spacingMeters: 0.25)
+        let meta = ScanMetadata(
+            name: "Bare Opening Test",
+            voxelSizeMeters: 0.05,
+            rawPointCount: shell.points.count,
+            bounds: BoundingBox3D.compute(from: shell.points),
+            jobsite: JobsiteMetadata(projectName: "QA", buildingLevel: "L1")
+        )
+        let ctx = BIMExportContext(metadata: meta, groups: shell.groups, openings: shell.openings)
+        let ifcText = try XCTUnwrap(String(bytes: IFC4Exporter.encode(context: ctx), encoding: .utf8))
+        XCTAssertTrue(ifcText.contains("IFCRELVOIDSELEMENT("))
+        XCTAssertTrue(ifcText.contains("IFCOPENINGELEMENT("))
+        XCTAssertFalse(ifcText.contains("IFCRELFILLSELEMENT("), "Bare IfcOpeningElement must not double-wrap with IfcRelFillsElement")
     }
 }

@@ -246,6 +246,31 @@ public enum BIMAssemblyTreeBuilder {
                         widthY: wallThickness + 0.04,
                         heightZ: max(0.05, Double(opening.heightMeters))
                     )
+                    if openProfile.ifcEntity.uppercased() == "IFCOPENINGELEMENT" {
+                        children.append(BIMAssemblyNode(
+                            id: opening.id,
+                            globalId: openProfile.globalId,
+                            name: opening.name,
+                            ifcEntity: "IfcOpeningElement",
+                            predefinedType: openProfile.predefinedType,
+                            objectType: openProfile.objectType,
+                            tag: openProfile.tag,
+                            semanticClass: opening.openingClass,
+                            worldPlacement: openWorld,
+                            relativePlacement: openRel,
+                            solid: voidSolid,
+                            bimProfile: openProfile,
+                            partNumber: nil,
+                            cadSourceRef: nil,
+                            material: nil,
+                            isVoidOpening: true,
+                            fillsOpeningID: nil,
+                            voidsHostID: group.id,
+                            apsReadiness: openProfile.apsReadiness,
+                            children: []
+                        ))
+                        continue
+                    }
                     let fillerSolid = ParametricSolid3D.extrudedBox(
                         lengthX: max(0.05, Double(opening.widthMeters)),
                         widthY: max(0.04, min(0.06, wallThickness * 0.4)),

@@ -206,6 +206,29 @@ public struct IFCRegularizationReport: Codable, Equatable, Sendable {
             return updated
         }
     }
+
+    /// Re-projects every wall-hosted opening flush onto its updated host wall plane after Phase E snaps.
+    public func reprojectHostedOpenings(
+        _ openings: [WallOpening3D],
+        against updatedGroups: [PointGroup],
+        floorElevationY: Float? = nil
+    ) -> [WallOpening3D] {
+        guard !openings.isEmpty else { return [] }
+        let wallsByID = Dictionary(
+            updatedGroups.filter { $0.semanticClass == .wall }.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let wallsByName = Dictionary(
+            updatedGroups.filter { $0.semanticClass == .wall }.map { ($0.name, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let refFloor = floorElevationY ?? floorDatumY
+        return openings.map { opening in
+            let host = opening.parentWallGroupID.flatMap { wallsByID[$0] } ?? wallsByName[opening.parentWallName]
+            guard let host else { return opening }
+            return opening.projected(onto: host, floorElevationY: refFloor)
+        }
+    }
 }
 
 /// Deterministic BIM Regularization & IFC4 Relationship Physics Engine:

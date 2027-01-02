@@ -747,6 +747,9 @@ public enum RoomPlanIFCAuthoringEngine {
                 opProfile = template.apply(to: opProfile, semanticClass: opClass, overwriteExisting: false)
             }
             opening.bimProfile = opProfile
+            if let host {
+                opening = opening.projected(onto: host, floorElevationY: floorY)
+            }
             openings.append(opening)
             if let hostID = host?.id {
                 openingAreaByWall[hostID, default: 0] += w * h

@@ -4,17 +4,17 @@ import simd
 public struct WallOpening3D: Codable, Equatable, Hashable, Identifiable, Sendable {
     public let id: UUID
     public var name: String
-    public let parentWallName: String
-    public let parentWallGroupID: UUID?
+    public var parentWallName: String
+    public var parentWallGroupID: UUID?
     public let openingClass: SemanticClass // .door, .window, or .penetration
     public let widthMeters: Float
     public let heightMeters: Float
-    public let sillHeightAFFMeters: Float
-    public let headerHeightAFFMeters: Float
-    public let distanceFromLeftCornerMeters: Float
-    public let distanceFromRightCornerMeters: Float
+    public var sillHeightAFFMeters: Float
+    public var headerHeightAFFMeters: Float
+    public var distanceFromLeftCornerMeters: Float
+    public var distanceFromRightCornerMeters: Float
     /// 4 world-space frame corners (BL, BR, TR, TL) lying on the host wall plane.
-    public let corners: [SIMD3<Float>]
+    public var corners: [SIMD3<Float>]
     public var bimProfile: IFCBIMProfile?
 
     public init(
@@ -76,6 +76,69 @@ public struct WallOpening3D: Codable, Equatable, Hashable, Identifiable, Sendabl
             headerHeightAFFMeters,
             nearestCornerOffsetMeters
         )
+    }
+
+    /// Projects this opening's 4 corners flush onto `hostWall`'s plane and updates host metadata,
+    /// corner offsets, and sill/header AFF elevations.
+    public func projected(onto hostWall: PointGroup, floorElevationY: Float? = nil) -> WallOpening3D {
+        guard let s = hostWall.planeSummary, !corners.isEmpty else {
+            var copy = self
+            copy.parentWallGroupID = hostWall.id
+            copy.parentWallName = hostWall.name
+            if var opParams = copy.bimProfile?.opening {
+                opParams.hostWallName = hostWall.name
+                copy.bimProfile?.opening = opParams
+            }
+            return copy
+        }
+
+        let frame = s.resolvedLocalFrame(fallbackBounds: hostWall.bounds)
+        var axisV = simd_length(frame.axisV) > 1e-5 ? simd_normalize(frame.axisV) : SIMD3<Float>(0, 1, 0)
+        var axisU = simd_length(frame.axisU) > 1e-5 ? simd_normalize(frame.axisU) : SIMD3<Float>(1, 0, 0)
+        if axisV.y < 0 {
+            axisV = -axisV
+        }
+        // Re-orthogonalize U in case the frame flipped
+        let n = simd_length(s.normal) > 1e-5 ? simd_normalize(s.normal) : SIMD3<Float>(0, 0, 1)
+        let uProj = axisU - n * simd_dot(axisU, n) - axisV * simd_dot(axisU, axisV)
+        if simd_length(uProj) > 1e-4 {
+            axisU = simd_normalize(uProj)
+        }
+
+        let rawCenter = corners.reduce(SIMD3<Float>.zero, +) / Float(corners.count)
+        let rel = rawCenter - s.origin
+        let uCenter = simd_dot(rel, frame.axisU)
+        let vCenter = simd_dot(rel, frame.axisV)
+        let planeCenter = s.origin + frame.axisU * uCenter + frame.axisV * vCenter
+
+        let hw = max(0.05, widthMeters * 0.5)
+        let hh = max(0.05, heightMeters * 0.5)
+        let newCorners: [SIMD3<Float>] = [
+            planeCenter - axisU * hw - axisV * hh,
+            planeCenter + axisU * hw - axisV * hh,
+            planeCenter + axisU * hw + axisV * hh,
+            planeCenter - axisU * hw + axisV * hh,
+        ]
+
+        var copy = self
+        copy.parentWallGroupID = hostWall.id
+        copy.parentWallName = hostWall.name
+        copy.corners = newCorners
+        copy.distanceFromLeftCornerMeters = max(0.0, (uCenter - hw) - frame.minU)
+        copy.distanceFromRightCornerMeters = max(0.0, frame.maxU - (uCenter + hw))
+        if let floorElevationY {
+            let newSill = max(0.0, (planeCenter.y - hh) - floorElevationY)
+            copy.sillHeightAFFMeters = newSill
+            copy.headerHeightAFFMeters = max(newSill + 0.1, (planeCenter.y + hh) - floorElevationY)
+        }
+        if var opParams = copy.bimProfile?.opening {
+            opParams.hostWallName = hostWall.name
+            opParams.sillHeightAFFMeters = copy.sillHeightAFFMeters
+            opParams.headerHeightAFFMeters = copy.headerHeightAFFMeters
+            opParams.nearestCornerOffsetMeters = copy.nearestCornerOffsetMeters
+            copy.bimProfile?.opening = opParams
+        }
+        return copy
     }
 }
 
