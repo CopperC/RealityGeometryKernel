@@ -72,15 +72,15 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/NeuralPriorModels.swift": {
-    "mtime": 1798871094.8846986,
-    "seen": 1798871560.04515,
-    "ast_hash": "40b931ab05f418c308bef5903d34bf7c",
+    "mtime": 1798873235.4341667,
+    "seen": 1798873633.062803,
+    "ast_hash": "5e5a3dd7f87e46dd0f0b70442299d7a5",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/PointClassification.swift": {
-    "mtime": 1798789602.868834,
-    "seen": 1798789903.373675,
-    "ast_hash": "158c434bf9c465ed907d6460c70df82d",
+    "mtime": 1798873235.4210443,
+    "seen": 1798873633.062804,
+    "ast_hash": "f8868690314c31ae5b0d58925d0891f4",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/PointVertex.swift": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/04_TopologyAndModeling/SpatialAutoClassifier.swift": {
-    "mtime": 1798746245.3665607,
-    "seen": 1798783512.657372,
-    "ast_hash": "7ed984105e80da9333218fac8f8fb107",
+    "mtime": 1798873393.5355852,
+    "seen": 1798873633.062818,
+    "ast_hash": "0c1e031389bfa393fe0c1e604c1b41c5",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/04_TopologyAndModeling/SpatialRelationshipEngine.swift": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/05_VerificationQA/RaycastPicker.swift": {
-    "mtime": 1798871278.7671993,
-    "seen": 1798871560.0451689,
-    "ast_hash": "46e3ea77c55248ea9e6889f79ed71ee7",
+    "mtime": 1798873235.456398,
+    "seen": 1798873633.0628219,
+    "ast_hash": "4a66218138bb8d5d287979c2811e13f6",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/06_SyntheticQA/CommercialStressSuiteGenerator.swift": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/SpatialAutoClassifierTests.swift": {
-    "mtime": 1798786656.426509,
-    "seen": 1798787634.3337111,
-    "ast_hash": "7d3110a020522980d67a2a54fb5a2b50",
+    "mtime": 1798873306.2421715,
+    "seen": 1798873633.062856,
+    "ast_hash": "d7dc3f59f7439f97c4e06d355ca4e828",
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/SpatialRelationshipEngineTests.swift": {
@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/04_TopologyAndModeling/RoomPlanIFCAuthoringEngine.swift": {
-    "mtime": 1798871630.9809675,
-    "seen": 1798871712.27424,
-    "ast_hash": "7e8e550a5d3a5f3df36b980976aac462",
+    "mtime": 1798873235.4455616,
+    "seen": 1798873633.062817,
+    "ast_hash": "b4466b04ebdaa8502d0b850d1b4d1e42",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Catalog/IFCStandardValueRegistry.swift": {
@@ -498,9 +498,9 @@
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/RoomPlanIFCAuthoringTests.swift": {
-    "mtime": 1798871258.1213243,
-    "seen": 1798871560.0451992,
-    "ast_hash": "4c8c8001fa7a462ed59cc6f99987bb78",
+    "mtime": 1798873306.2537467,
+    "seen": 1798873633.0628538,
+    "ast_hash": "8aa5320774e45962bdf4e9a60f6e8da8",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/CustomBIMArchetype.swift": {
