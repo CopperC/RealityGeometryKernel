@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/BIMBulkEditEngine.swift": {
-    "mtime": 1798867481.8308723,
-    "seen": 1798867759.402855,
-    "ast_hash": "f6816cf8561dda32ed0d1cbe1dac7a52",
+    "mtime": 1798871965.0606859,
+    "seen": 1798872201.406205,
+    "ast_hash": "0876451553d2e136fb8946225fd413b7",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/BIMFilterEngine.swift": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/IFCBIMModel.swift": {
-    "mtime": 1798749742.7529671,
-    "seen": 1798783512.6573582,
-    "ast_hash": "bd59643e37e94de62a21efa6bd20e342",
+    "mtime": 1798871965.030929,
+    "seen": 1798872201.406213,
+    "ast_hash": "8bd328f5d74ab5b4fa6e9d5edd037754",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/01_Models/IFCSchemaTemplate.swift": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Catalog/IFCStandardValueRegistry.swift": {
-    "mtime": 1798867481.853167,
-    "seen": 1798867759.402889,
-    "ast_hash": "a5df9bb08d681076baf9c29b968c1458",
+    "mtime": 1798871965.1187298,
+    "seen": 1798872201.406241,
+    "ast_hash": "95d984f43954bdd0107b5c17173dbea4",
     "semantic_hash": ""
   },
   "Tests/RealityGeometryKernelTests/IFCStandardValueRegistryTests.swift": {
@@ -501,6 +501,18 @@
     "mtime": 1798871258.1213243,
     "seen": 1798871560.0451992,
     "ast_hash": "4c8c8001fa7a462ed59cc6f99987bb78",
+    "semantic_hash": ""
+  },
+  "Sources/RealityGeometryCore/01_Models/CustomBIMArchetype.swift": {
+    "mtime": 1798871965.0002904,
+    "seen": 1798872201.40621,
+    "ast_hash": "807e6aebbd04aaeefd1e7f603d33524b",
+    "semantic_hash": ""
+  },
+  "Tests/RealityGeometryKernelTests/CustomBIMArchetypeTests.swift": {
+    "mtime": 1798872062.571827,
+    "seen": 1798872201.406255,
+    "ast_hash": "c4057c726d744806e4183a75ce80c19d",
     "semantic_hash": ""
   }
 }
