@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "Sources/RealityGeometryCore/04_TopologyAndModeling/RoomPlanIFCAuthoringEngine.swift": {
-    "mtime": 1798871294.9437535,
-    "seen": 1798871560.045163,
-    "ast_hash": "83df8cfd9397c782c8d481e6741ae563",
+    "mtime": 1798871630.9809675,
+    "seen": 1798871712.27424,
+    "ast_hash": "7e8e550a5d3a5f3df36b980976aac462",
     "semantic_hash": ""
   },
   "Sources/RealityGeometryIFC/Catalog/IFCStandardValueRegistry.swift": {

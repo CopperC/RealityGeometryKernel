@@ -1,7 +1,7 @@
 # Graph Report - RealityGeometryKernel  (2027-01-01)
 
 ## Corpus Check
-- 84 files · ~115,714 words
+- 84 files · ~115,743 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1e3781f1`
+- Built from commit: `43da6af3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -98,8 +98,8 @@
 1. `PointVertex` - 145 edges
 2. `SemanticClass` - 113 edges
 3. `ScanBundleStore` - 96 edges
-4. `PointGroup` - 68 edges
-5. `IFCBIMProfile` - 68 edges
+4. `IFCBIMProfile` - 68 edges
+5. `PointGroup` - 68 edges
 6. `BoundingBox3D` - 60 edges
 7. `ScanMetadata` - 55 edges
 8. `simd` - 54 edges
@@ -107,16 +107,16 @@
 10. `PlanarObjectSummary` - 46 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Standards Alignment` --references--> `BIMAssemblyTree`  [INFERRED]
-  README.md → Sources/RealityGeometryCore/01_Models/BIMAssemblyModel.swift
 - `Phase C — Datum & Verify (`3D Reference IFC` + `USIBD LOA 10–50`)` --references--> `IFCSchemaTemplate`  [INFERRED]
   docs/GEOMETRY_AND_BIM_ENGINE_SPEC.md → Sources/RealityGeometryCore/01_Models/IFCSchemaTemplate.swift
-- `1. Workflow-Ordered Module Map` --references--> `BoundingBox3D`  [INFERRED]
-  docs/GEOMETRY_AND_BIM_ENGINE_SPEC.md → Sources/RealityGeometryCore/01_Models/BoundingBox3D.swift
-- `1. Workflow-Ordered Module Map` --references--> `RaycastPicker`  [INFERRED]
-  docs/GEOMETRY_AND_BIM_ENGINE_SPEC.md → Sources/RealityGeometryCore/05_VerificationQA/RaycastPicker.swift
-- `Package Architecture (Acyclic 3-Target DAG)` --references--> `RaycastPicker`  [INFERRED]
-  README.md → Sources/RealityGeometryCore/05_VerificationQA/RaycastPicker.swift
+- `Standards Alignment` --references--> `BIMAssemblyTree`  [INFERRED]
+  README.md → Sources/RealityGeometryCore/01_Models/BIMAssemblyModel.swift
+- `1. Workflow-Ordered Module Map` --references--> `StructuralIntersectionEngine`  [INFERRED]
+  docs/GEOMETRY_AND_BIM_ENGINE_SPEC.md → Sources/RealityGeometryCore/04_TopologyAndModeling/StructuralIntersectionEngine.swift
+- `1. Workflow-Ordered Module Map` --references--> `SpatialRelationshipEngine`  [INFERRED]
+  docs/GEOMETRY_AND_BIM_ENGINE_SPEC.md → Sources/RealityGeometryCore/04_TopologyAndModeling/SpatialRelationshipEngine.swift
+- `Package Architecture (Acyclic 3-Target DAG)` --references--> `SpatialRelationshipEngine`  [INFERRED]
+  README.md → Sources/RealityGeometryCore/04_TopologyAndModeling/SpatialRelationshipEngine.swift
 
 ## Import Cycles
 - None detected.
@@ -376,7 +376,7 @@ Cohesion: 0.18
 Nodes (6): CryptoKit, ScanUploadManifest, ScanUploadPackage, PackageInput, .totalByteCount, UploadArtifactManifest
 
 ## Knowledge Gaps
-- **517 isolated node(s):** `.minPoint`, `.maxPoint`, `.center`, `.size`, `.diagonalLength` (+512 more)
+- **517 isolated node(s):** `.position`, `.end`, `.lengthMeters`, `.start`, `ceilingWallCrown` (+512 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 651 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -384,15 +384,15 @@ Nodes (6): CryptoKit, ScanUploadManifest, ScanUploadPackage, PackageInput, .tota
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `PointVertex` connect `PointVertex` to `PlanarSelectionModel`, `SceneTopologyGraph`, `ReferenceBIMElement`, `PointCloudImportError`, `.classify`, `Codable`, `MEPRunPrimitive3D`, `.generate`, `ReferenceIFCGeometryParser`, `SubmapLoopClosureStitcher`, `RoomPlanIFCAuthoringEngine`, `ConfidenceLevel`, `Int`, `PosedKeyframe`, `.align`, `URL`, `Foundation`, `ScanStorageError`, `AdaptiveCoarseningConfig`, `VoxelAccumulator`, `ExportFormat`, `RoomPlanLiDARRebindResult`, `Float`, `ScanBundleStore`, `SpatialVoxelGrid`, `.testCuPhoneScanPhaseCRoundTripAndPhaseDOrthophotos`, `IFCConstraintProposal`, `Codable`, `.buildIFCShell`, `ScanMetadata`, `PlanarObjectSummary`, `VoxelKey`, `SpatialReferenceSystem`, `LoGeoRefLevel`, `ScanThumbnailProviderRegistry`, `.analyze`, `.encode`, `WallOpening3D`, `PickHit`, `.export`, `USDZExporter`, `.build`?**
-  _High betweenness centrality (0.130) - this node is a cross-community bridge._
+  _High betweenness centrality (0.140) - this node is a cross-community bridge._
 - **Are the 30 inferred relationships involving `PointVertex` (e.g. with `1. Workflow-Ordered Module Map` and `.clear()`) actually correct?**
   _`PointVertex` has 30 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `.minPoint`, `.maxPoint`, `.center` to the rest of the system?**
+- **What connects `.position`, `.end`, `.lengthMeters` to the rest of the system?**
   _517 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PlanarSelectionModel` be split into smaller, more focused modules?**
   _Cohesion score 0.051893408134642355 - nodes in this community are weakly interconnected._
 - **Why does `ScanBundleStore` connect `ScanBundleStore` to `Codable`, `URL`, `ScanStorageError`, `UUID`, `ScanBundleLayout`, `.testBinaryPointIOAndScanBundleStoreRoundTripHeadless`, `ScanThumbnailProviderRegistry`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+  _High betweenness centrality (0.068) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `SemanticClass` (e.g. with `.encode()` and `.encode()`) actually correct?**
   _`SemanticClass` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `.add` be split into smaller, more focused modules?**
